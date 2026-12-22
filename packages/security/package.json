@@ -1,0 +1,13 @@
+{
+  "name": "@nightguard/security",
+  "version": "0.1.0",
+  "description": "Security scanning and vulnerability assessment tools for npm dependencies, integrated with npm audit and GitHub Security Advisories",
+  "main": "dist/index.js",
+  "type": "module",
+  "license": "MIT",
+  "dependencies": {
+    "npm-audit-report": "^3.0.0",
+    "axios": "^1.7.7",
+    "zod": "^3.23.8"
+  }
+}

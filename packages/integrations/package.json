@@ -1,0 +1,12 @@
+{
+  "name": "@nightguard/integrations",
+  "version": "0.1.0",
+  "description": "SonarQube Cloud API integration, GitHub API wrappers, and third-party service connectors for NightGuard",
+  "main": "dist/index.js",
+  "type": "module",
+  "license": "MIT",
+  "dependencies": {
+    "axios": "^1.7.7",
+    "@sonarqube/sonarqube-client": "^1.0.0"
+  }
+}

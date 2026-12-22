@@ -1,0 +1,36 @@
+# NightGuard - gitignore
+# See https://github.com/github/gitignore for original templates
+
+# Dependencies
+node_modules/
+pnpm-lockfile/
+yarn.lock
+package-lock.txt
+
+# Production builds
+dist/
+*.tgz
+
+# Environment variables
+.env*
+!.env.example
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# Runtime
+*.seed
+*.log
+
+# SonarQube
+.sonarqube/
+
+# Morning reports
+runs/*
+
+# Temporary
+temp/
+backup/

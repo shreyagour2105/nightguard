@@ -1,0 +1,41 @@
+{
+  "name": "nightguard",
+  "version": "0.1.0",
+  "description": "Autonomous, crash-resilient security maintenance team that monitors authorised GitHub repositories overnight, discovers dependency vulnerabilities and SonarQube findings, proposes minimal safe fixes, verifies those fixes, and delivers evidence-backed pull requests and an actionable morning security report.",
+  "private": true,
+  "license": "MIT",
+  "workspaces": [
+    "packages/*",
+    "apps/*"
+  ],
+  "scripts": {
+    "test": "vitest run",
+    "typecheck": "turbo typecheck --workspace=.",
+    "lint": "turbo lint --workspace=.",
+    "build": "turbo build --workspace=.",
+    "dev": "vite"
+  },
+  "devDependencies": {
+    "@types/node": "^22.7.0",
+    "@typescript-eslint/eslint-plugin": "^8.58.0",
+    "@typescript-eslint/parser": "^8.58.0",
+    "eslint": "^8.58.0",
+    "eslint-config-prettier": "^9.5.0",
+    "globals": "^15.9.0",
+    "prettier": "^3.3.3",
+    "typescript": "^5.6.2",
+    "vitest": "^2.1.4",
+    "vite": "^5.4.0"
+  },
+  "dependencies": {
+    "@future-agi/omega-core": "^1.0.0",
+    "@future-agi/omega-sdk": "^1.0.0",
+    "@future-agi/omega-memory": "^1.0.0",
+    "axios": "^1.7.7",
+    "zod": "^3.23.8",
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1",
+    "react-router-dom": "^6.28.0",
+    "socket.io-client": "^4.7.8"
+  }
+}
