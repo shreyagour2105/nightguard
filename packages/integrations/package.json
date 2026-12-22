@@ -6,7 +6,6 @@
   "type": "module",
   "license": "MIT",
   "dependencies": {
-    "axios": "^1.7.7",
-    "@sonarqube/sonarqube-client": "^1.0.0"
+    "axios": "^1.7.7"
   }
 }
