@@ -1,16 +1,16 @@
 {
   "version": 1,
   "source": "redacted-sqlite-worker",
-  "publishedAt": "2026-12-23T14:54:54.367Z",
+  "publishedAt": "2026-12-23T14:56:56.635Z",
   "records": [
     {
       "id": "631b94db-92e1-4107-a00b-d02fe5800c06",
       "phase": "audit",
-      "activeMs": 19405578,
+      "activeMs": 19525596,
       "cycles": 33,
       "failures": 0,
       "smoke": false,
-      "lastRecordedAt": "2026-12-23T14:54:32.804Z",
+      "lastRecordedAt": "2026-12-23T14:56:32.822Z",
       "workerVersion": "legacy-triage"
     },
     {
