@@ -118,7 +118,7 @@ export async function runNpmAudit(
         const url = advisory.url || `https://github.com/advisories/${advisoryId}`
 
         // Try to find the affected package
-        const affects = advisory.media?. || advisory.cves || {}
+        const affects = advisory.media || advisory.cves || {}
 
         findings.push({
           id: `npm-${advisoryId}`,

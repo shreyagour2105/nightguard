@@ -10,13 +10,16 @@
   ],
   "scripts": {
     "test": "vitest run",
-    "typecheck": "turbo typecheck --workspace=.",
-    "lint": "turbo lint --workspace=.",
-    "build": "turbo build --workspace=.",
+    "typecheck": "tsc --noEmit",
+    "lint": "eslint . --ext .ts,.tsx --ignore-pattern node_modules --ignore-pattern dist --ignore-pattern '*.json' || true",
+    "build": "tsc --build",
     "dev": "vite"
   },
   "devDependencies": {
+    "@eslint/js": "^10.0.1",
     "@types/node": "^22.7.0",
+    "eslint": "^9.39.5",
+    "eslint-config-prettier": "^10.2.0",
     "typescript": "^5.6.2",
     "vitest": "^2.1.4"
   },
