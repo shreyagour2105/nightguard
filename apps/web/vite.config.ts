@@ -7,7 +7,7 @@ export default defineConfig({
   base: "/",
   build: {
     outDir: "dist",
-    sourcemap: true,
+    sourcemap: false,
   },
   resolve: {
     alias: {
@@ -15,7 +15,14 @@ export default defineConfig({
     },
   },
   server: {
-    port: 3000,
+    port: 5173,
+    proxy: {
+      "/api": {
+        target: "http://127.0.0.1:3000",
+        rewrite: (path) => path.slice(4),
+      },
+      "/socket.io": { target: "http://127.0.0.1:3000", ws: true },
+    },
     open: true,
   },
 })

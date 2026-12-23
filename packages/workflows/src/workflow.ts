@@ -6,13 +6,13 @@ export interface NightGuardContext {
   attemptId: string
   repositories: { owner: string; name: string }[]
   findings: unknown[]
-  selectedFinding: unknown | null
+  selectedFinding: unknown
   retryCount: number
   maxRetries: number
   currentPhase: "scout" | "remediator" | "gatekeeper" | "report"
   retryPhase: "scout" | "remediator" | "gatekeeper" | null
   recoveryPhase: "scout" | "remediator" | "gatekeeper" | null
-  lastOutput: unknown | null
+  lastOutput: unknown
   hasCriticalError: boolean
   transitions: unknown[]
   checkpoints: unknown[]
@@ -35,4 +35,3 @@ export const NightGuardWorkflowSchema = z.object({
   transitions: z.array(z.unknown()),
   checkpoints: z.array(z.unknown()),
 })
-

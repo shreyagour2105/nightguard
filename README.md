@@ -1,85 +1,50 @@
 # NightGuard
 
-**An autonomous, crash-resilient security maintenance team that monitors authorised GitHub repositories overnight, discovers dependency vulnerabilities and SonarQube findings, proposes minimal safe fixes, verifies those fixes, and delivers evidence-backed pull requests and an actionable morning security report.**
+NightGuard audits a local npm checkout and runs three Omega agents to prioritize findings, propose changes and review the plan. The six-hour CLI worker uses SQLite for recovery. The local API and React dashboard manage separate, in-memory scans.
 
-## Fundamental Promise
+## Start on macOS
 
-> "We don't just find vulnerabilities. We deliver verified remediations while your engineering team sleeps."
+Use Node 24 with npm 11 and a trusted checkout. Run these commands from its root in zsh. Keep the lid open and the Mac plugged in.
 
-## Problem
-
-Engineering teams spend significant time manually monitoring repositories for dependency vulnerabilities, SonarQube issues, and security advisories. This monitoring rarely happens overnight, leaving critical vulnerabilities unaddressed for extended periods.
-
-## Solution
-
-NightGuard runs as an autonomous overnight process that:
-- Discovers dependency vulnerabilities via `npm audit` and SonarQube findings
-- Proposes minimal safe fixes through Tirion (headless code modification)
-- Verifies patches through independent validation (re-running scanners, lint, build, tests)
-- Generates evidence-backed pull requests with full audit trails
-- Produces a morning security report with measurable outcomes
-
-## Architecture
-
-NightGuard implements a three-agent multi-agent architecture coordinated through the **Omega** durable workflow engine:
-
-### Agent 01 — Scout
-- Inspects authorised repositories on a schedule
-- Runs `npm audit` and retrieves SonarQube findings
-- Normalises findings into structured records
-- Deduplicates repeated advisories
-- Identifies available fixed versions
-- Produces a bounded remediation plan
-
-### Agent 02 — Remediator
-- Receives Scout's validated remediation plan
-- Creates isolated Git worktrees
-- Invokes Tirion in headless mode with narrowly scoped instructions
-- Captures redacted execution output and session evidence
-- Generates the smallest safe dependency or code patch
-
-### Agent 03 — Gatekeeper
-- Validates proposed patches independently
-- Runs package installation under safe isolation
-- Re-runs vulnerability scanner
-- Runs lint, build, type checking and tests
-- Compares findings before and after the patch
-- Inspects changed files against an allowlist
-- Retrieves authentic SonarQube analysis results
-- Opens a clearly labelled pull request only when policy permits
-
-## Key Features
-
-- **Omega Multi-Agent Coordination**: Three specialised agents (Scout, Remediator, Gatekeeper) working through Omega's durable workflow engine
-- **Tirion Integration**: All code modifications go through Tirion's documented headless interface
-- **SonarQube Cloud Integration**: Real SonarQube analysis informs agent decisions and quality gate validation
-- **Crash-Safe Recovery**: Omega's checkpoint APIs ensure recovery after SIGTERM/SIGKILL without duplicate side effects
-- **Evidence Chain**: Every remediation links: Advisory → Scout decision → Remediation plan → Tirion session → Git diff → Verification results → SonarQube analysis → Pull request → Morning report
-- **State Machine**: Durable workflow state machine with 20+ states including QUEUED, DISCOVERING, TRIAGING, PLANNED, WORKTREE_READY, TIRION_RUNNING, PATCH_GENERATED, VERIFYING, SONAR_PENDING, VERIFIED, PR_CREATED, REPORTED, and recovery states
-
-## Quick Start
-
-```bash
-# Clone and install
-git clone https://github.com/shreyagour2105/nightguard.git
-cd nightguard
-npm install
-
-# Start a shift (API)
-npm run start:api
-
-# Access the web dashboard at http://localhost:3000
-# Connect to a running shift via the run ID
+```zsh
+npm ci && npm run build
+read -rs 'GEMINI_API_KEY?Gemini API key: '; echo
+export GEMINI_API_KEY
+caffeinate -i node scripts/worker.mjs --smoke
 ```
 
-## Documentation
+Only after the smoke cycle succeeds, launch the unattended worker in the same shell.
+
+```zsh
+umask 077
+mkdir -p runs
+nohup caffeinate -i node scripts/worker.mjs > "runs/shift-$(date +%Y%m%d-%H%M%S).log" 2>&1 < /dev/null &
+unset GEMINI_API_KEY
+```
+
+Run `node scripts/report.mjs` to list IDs and progress. Run `node scripts/report.mjs RUN_UUID` to print private evidence as JSON lines. After a kill, restore the key and original configuration, then run `caffeinate -i node scripts/worker.mjs --resume=RUN_UUID`. Add `--smoke` only for smoke runs. See [operations and limitations](docs/operations.md).
+
+## Development
+
+```sh
+npm ci
+npm audit
+npm run typecheck
+npm run lint
+npm test -- --coverage
+npm run build
+npm start
+```
+
+In another terminal, run `npm run dev` and open http://localhost:5173. The API listens on loopback port 3000. Dashboard stop applies to its own scan, not a CLI shift. Use the worker PID in the shift log to interrupt a CLI shift. Run the worker from a trusted checkout only.
+
+## Design references
+
+The following original design documents describe goals. Use the operations guide for implemented behavior and required credentials.
 
 - [Architecture](docs/architecture.md)
-- [Threat Model](docs/threat-model.md)
-- [Tirion Integration](docs/tirion-integration.md)
-- [Omega Integration](docs/omega-integration.md)
-- [Judging Evidence](docs/judging-evidence.md)
-
-## License
-
-MIT
+- [Threat model](docs/threat-model.md)
+- [Tirion](docs/tirion-integration.md)
+- [Omega](docs/omega-integration.md)
+- [Evidence requirements](docs/judging-evidence.md)
+- [MIT license](LICENSE)
