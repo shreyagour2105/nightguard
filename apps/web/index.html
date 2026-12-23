@@ -4,18 +4,18 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="referrer" content="no-referrer">
-  <meta name="theme-color" content="#202521">
+  <meta name="theme-color" content="#fbf7f2">
   <meta name="description" content="NightGuard — a security operations console for autonomous repository maintenance.">
   <title>NightGuard — Security operations</title>
-  <link rel="stylesheet" href="./dashboard.css">
-  <script defer src="./dashboard.js"></script>
+  <link rel="stylesheet" href="./dashboard.css?v=3">
+  <script defer src="./dashboard.js?v=3"></script>
 </head>
 <body>
   <a class="skip-link" href="#main">Skip to content</a>
   <div class="shell">
     <aside class="sidebar" id="sidebar">
-      <a class="brand" href="#overview"><span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i></span><span>nightguard<span class="brand-point">.</span><small>SECURITY OPERATIONS</small></span></a>
-      <div class="workspace"><span class="workspace-mark">NG</span><span><strong>NightGuard</strong><small>Repository workspace</small></span><span class="workspace-chevron">⌄</span></div>
+      <a class="brand" href="#overview"><span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i></span><span>NightGuard<span class="brand-point">.</span><small>Security workspace</small></span></a>
+      <a class="workspace" href="https://github.com/shreyagour2105/nightguard" target="_blank" rel="noopener noreferrer"><span class="workspace-mark">NG</span><span><strong>nightguard</strong><small>shreyagour2105</small></span><span class="workspace-chevron" aria-hidden="true">↗</span></a>
       <nav aria-label="Main navigation">
         <div class="nav-label">WORKSPACE</div>
         <a href="#overview" class="nav-item" data-page="overview"><span class="nav-glyph">▦</span> Overview</a>
@@ -23,13 +23,13 @@
         <a href="#findings" class="nav-item" data-page="findings"><span class="nav-glyph">◇</span> Findings <span class="nav-count" id="nav-findings">—</span></a>
         <a href="#remediations" class="nav-item" data-page="remediations"><span class="nav-glyph">↗</span> Remediations</a>
         <a href="#evidence" class="nav-item" data-page="evidence"><span class="nav-glyph">☷</span> Evidence</a>
-        <div class="nav-label separate">PREFERENCES</div>
+        <div class="nav-label separate">REPORT &amp; SETUP</div>
         <a href="#report" class="nav-item" data-page="report"><span class="nav-glyph">▤</span> Morning report</a>
         <a href="#settings" class="nav-item" data-page="settings"><span class="nav-glyph">⚙</span> Settings &amp; setup</a>
       </nav>
       <div class="sidebar-bottom">
-        <div class="worker-state"><span class="status-dot" id="side-dot"></span><div><strong id="side-status">Worker not connected</strong><small id="side-subtitle">Import a run to inspect it</small></div></div>
-        <a class="repo-link" href="https://github.com/shreyagour2105/nightguard" target="_blank" rel="noopener noreferrer"><span>⌘</span> View repository <span class="out">↗</span></a>
+        <div class="worker-state"><span class="status-dot" id="side-dot"></span><div><strong id="side-status">No run selected</strong><small id="side-subtitle">Import logs from your worker</small></div></div>
+        <a class="repo-link" href="https://github.com/shreyagour2105/nightguard" target="_blank" rel="noopener noreferrer"><span>↗</span> View repository <span class="out">↗</span></a>
         <div class="sidebar-footer">Night Shift <span>2026</span></div>
       </div>
     </aside>
@@ -43,7 +43,7 @@
           <div id="page-heading"></div>
           <div id="notification" role="status" aria-live="polite" hidden></div>
           <div id="content"></div>
-          <footer class="main-footer"><span>NightGuard · Security maintenance</span><span>Powered by Omega &amp; Tirion <span class="tiny-dot"></span> <a href="#settings">Data &amp; privacy</a></span></footer>
+          <footer class="main-footer"><span>NightGuard · Night Shift 2026</span><span>Built for engineers <span class="tiny-dot"></span> <a href="#settings">Data &amp; privacy</a></span></footer>
         </div>
       </main>
     </section>
