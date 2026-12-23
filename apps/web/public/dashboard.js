@@ -9,7 +9,7 @@ const fmt = value => value == null ? "—" : String(value);
 const trim = (value, size = 90) => str(value).length > size ? str(value).slice(0,size) + "…" : str(value);
 const local = ["localhost","127.0.0.1","[::1]"].includes(location.hostname);
 const routes = {
-  overview:["Overview","Repository security, monitored while you sleep."],
+  overview:["Overview","Review your overnight security maintenance."],
   runs:["Shift activity","Inspect execution steps, agent responses and recovery checkpoints."],
   findings:["Findings","Review dependency vulnerabilities and SonarQube issues reported by your scan."],
   remediations:["Remediations","Inspect proposed changes and verification evidence before taking action."],
@@ -151,25 +151,29 @@ function connection() {
   $("top-status").textContent=s;
   $("top-dot").className="status-dot "+(online?"good":data?"warn":"");
   $("side-dot").className=$("top-dot").className;
-  $("side-status").textContent=online?"Local API available":data?"Snapshot inspection":"Worker not connected";
-  $("side-subtitle").textContent=data?trim(data.id,22):online?"Ready for a local scan":"Import a run to inspect it";
+  $("side-status").textContent=online?"Local API available":data?"Snapshot inspection":"No run selected";
+  $("side-subtitle").textContent=data?trim(data.id,22):online?"Ready for a local scan":"Import logs from your worker";
   $("nav-findings").textContent=fmt(countFindings());
 }
 function renderHeading() {
   const [title,desc]=routes[page];
   let action="";
   if (page==="overview") {
-    action='<a class="button" href="#settings">Workspace setup</a><button class="button primary" data-action="'+(online?"scan":"import")+'" '+(busy?"disabled":"")+'>'+ (online?"Start local scan":"Import run")+' <span aria-hidden="true">↗</span></button>';
+    action='<a class="button" href="https://github.com/shreyagour2105/nightguard" target="_blank" rel="noopener noreferrer">View repository ↗</a>';
   } else if(page==="report"||page==="evidence") {
     action='<button class="button primary" data-action="export" '+(!data?"disabled":"")+'>↓ Export records</button>';
   } else if (page==="runs" && isLiveScan()) {
     action='<button class="button" data-action="refresh" '+(busy?"disabled":"")+'>Refresh snapshot</button><button class="button danger" data-action="stop" '+(busy||data.status!=="running"?"disabled":"")+'>Stop local scan</button>';
   }
-  $("page-heading").innerHTML='<div class="page-head"><div><p class="eyebrow">NightGuard / '+(page==="overview"?"Shift control":html(title))+'</p><h1>'+html(title)+'</h1><p>'+html(desc)+'</p></div><div class="heading-actions">'+action+'</div></div>';
+  $("page-heading").innerHTML='<div class="page-head"><div><h1>'+html(title)+'</h1><p>'+html(desc)+'</p></div><div class="heading-actions">'+action+'</div></div>';
 }
 function banner() {
-  if (data) return '<div class="banner"><div class="banner-icon" aria-hidden="true">≋</div><div><strong>'+html(data.type==="worker"?"Inspecting an imported run":"Inspecting a local scan")+'</strong><p>'+html(data.type==="worker"?"Read-only snapshot. Worker activity is not live; evidence reflects the imported files.":"The local API scan is separate from the durable overnight worker.")+'</p></div><span class="status-pill '+statusStyle()+'">'+html(data.status)+'</span></div>';
-  return '<div class="banner"><div class="banner-icon" aria-hidden="true">⌁</div><div><strong>'+ (online?"Local workspace is ready":"Connect your shift evidence")+'</strong><p>'+ (online?"Start a local scan or import your overnight worker records.":"Your overnight worker runs in your local workspace. Import its actual run logs to view activity here.")+'</p></div><button class="button" data-action="'+(online?"scan":"guide")+'">'+(online?"Start scan":"How to connect")+' <span aria-hidden="true">↗</span></button></div>';
+  const measured=num(data?.active);
+  const pct=measured==null?0:Math.round(Math.min(100,(measured/21600000)*100));
+  const headline=data?(data.type==="worker"?"Your overnight shift":"Your local security scan"):"Let your agents take the night shift.";
+  const description=data?(data.type==="worker"?"Inspect the checkpoints, decisions and findings in your imported worker reports.":"Inspect your local scan. It is separate from the durable overnight worker."):"Review dependency audits, agent decisions and recovery evidence in one workspace.";
+  const label=data?(data.type==="worker"?"Imported snapshot":"Local scan"):"Awaiting run";
+  return '<section class="shift-hero"><div class="hero-copy"><span class="hero-state"><span class="hero-dot"></span>'+html(label)+'</span><h2>'+html(headline)+'</h2><p>'+html(description)+'</p><div class="hero-actions"><button class="button primary" data-action="'+(online?"scan":"import")+'" '+(busy?"disabled":"")+'>'+(online?"Start local scan":"Import run evidence")+' <span aria-hidden="true">↗</span></button><a class="button hero-secondary" href="'+(data?"#runs":"#settings")+'">'+(data?"Inspect activity":"Setup guide")+' <span aria-hidden="true">→</span></a></div></div><div class="hero-run"><div class="progress-orbit" style="--progress:'+pct+'%" role="img" aria-label="'+html(measured==null?"No measured runtime":pct+" percent of six-hour target")+'"><div class="progress-center"><span class="orbit-kicker">NIGHT SHIFT</span><strong>'+html(measured==null?"—":duration(measured))+'</strong><span>of 6h target</span></div></div><span class="hero-foot">'+html(measured==null?"Awaiting measured runtime":data.smoke===true?"Smoke-test runtime": "Recorded worker time")+'</span></div></section>';
 }
 const phaseDefs=[
   ["audit","Scan","Dependencies / Sonar","◎"],
@@ -209,23 +213,26 @@ function timeline(events,max=Infinity) {
   return '<ul class="timeline">'+events.slice(0,max).map(e=>'<li><div><h3>'+html(eventNames[e.kind]||e.kind)+'</h3><p>'+html(describeEvent(e))+'</p></div><time>'+html(date(e.at))+'</time></li>').join("")+'</ul>';
 }
 function integrationRows(){
+  const hasOmega=Boolean(data?.events.some(e=>e.kind==="inference"));
+  const hasTirion=Boolean(data?.events.some(e=>e.kind==="proposal"));
   const hasSonar=Boolean(data?.sonar);
-  return '<div class="panel-body">'+[
-    ["Ω","Omega","Agent runtime",data?.events.some(e=>e.kind==="inference")?"Response recorded":"Not verified"],
-    ["T","Tirion","Proposed dependency changes",data?.events.some(e=>e.kind==="proposal")?"Proposal recorded":"Not verified"],
-    ["S","SonarQube",hasSonar?"Issues recorded: "+fmt(num(data.sonar.total))+" · gate not verified":"Quality gate",hasSonar?"Scan recorded":"Not verified"]
-  ].map(([mark,name,caption,status])=>'<div class="quality-row"><div class="quality-name"><span class="integration-mark">'+mark+'</span><div><h3>'+name+'</h3><p>'+caption+'</p></div></div>'+pill(status,status==="Not verified"?"":"good")+'</div>').join("")+'</div>';
+  const items=[
+    ["omega","Ω","Omega","Agent orchestration",hasOmega?"Agent response recorded":"Inspect agent activity","#runs",hasOmega],
+    ["tirion","T","Tirion","Coding & remediation",hasTirion?"Proposal recorded":"Review proposed changes","#remediations",hasTirion],
+    ["sonar","S","SonarQube","Code quality & security",hasSonar?"Scan recorded · view gate":"Open quality gate","https://sonarcloud.io/dashboard?id=shreyagour2105_nightguard",hasSonar]
+  ];
+  return '<div class="toolchain-grid">'+items.map(([kind,mark,name,caption,status,link,recorded])=>'<a href="'+link+'" class="toolchain-card '+kind+'" '+(kind==="sonar"?'target="_blank" rel="noopener noreferrer"':'')+'><span class="tool-icon" aria-hidden="true">'+mark+'</span><div class="tool-details"><h3>'+name+'</h3><p>'+caption+'</p><span class="tool-link '+(recorded?'recorded':'')+'">'+status+' ↗</span></div></a>').join("")+'</div><div class="toolchain-note"><span aria-hidden="true">i</span>'+html(data?"Integration evidence reflects your imported run. A recorded scan does not establish that the quality gate passed.":"Import an actual run to inspect tool execution. The quality gate is available directly in SonarQube.")+'</div>';
 }
 function overview() {
-  return banner()+'<div class="metrics">'+
-    metric("Active runtime",duration(data?.active),data?.active==null?"No measured worker duration":"Recorded active worker time","◷")+
-    metric("Repositories checked",fmt(data?.repos),data?.audited?"Audit recorded":"Awaiting scan evidence","▦")+
-    metric("Findings",fmt(countFindings()),data?.audited?(data.type==="worker"?"Latest npm audit count":"Latest recorded scan"):"Not assessed","◇")+
-    metric("Completed cycles",fmt(data?.cycles),data?.cycles==null?"No worker summary loaded":"Recorded worker cycles","✓")+
-    '</div><div class="split">'+panel("Agent workflow","Execution checkpoints across the maintenance team",pipeline(),'<a class="text-link" href="#runs">Inspect run ↗</a>')+
-    panel("Severity breakdown",data?.type==="worker"?"Latest dependency audit counts":"Latest recorded scan counts",severityBreakdown(),'<a class="text-link" href="#findings">Findings ↗</a>')+
-    '</div><div class="split lower-split">'+panel("Recent activity","Latest recorded execution events",'<div class="panel-body">'+(data?.events.length?timeline([...data.events].reverse(),3):smallEmpty("No activity recorded","Import a worker event log to see its timeline."))+'</div>','<a class="text-link" href="#runs">View activity ↗</a>')+
-    panel("Toolchain & checks","Evidence-backed integration status",integrationRows(),'<a class="text-link" href="#evidence">Evidence ↗</a>')+'</div>';
+  return banner()+'<div class="section-heading"><h2>Shift at a glance</h2><span>'+html(data?"Recorded metrics":"Awaiting run evidence")+'</span></div><div class="metrics">'+
+    metric("Active runtime",duration(data?.active),data?.active==null?"Six-hour target":"Recorded worker time","◷")+
+    metric("Repositories checked",fmt(data?.repos),data?.audited?"Audit recorded":"Discovery pending","▦")+
+    metric("Findings",fmt(countFindings()),data?.audited?(data.type==="worker"?"Latest npm audit count":"Latest recorded scan"):"Awaiting audit","◇")+
+    metric("Completed cycles",fmt(data?.cycles),data?.cycles==null?"Awaiting execution":"Recorded worker cycles","✓")+
+    '</div><div class="split">'+panel("Agent workflow","Execution checkpoints",pipeline(),'<a class="text-link" href="#runs">Inspect run ↗</a>')+
+    panel("Severity breakdown",data?.type==="worker"?"Latest dependency audit":"Recorded scan results",severityBreakdown(),'<a class="text-link" href="#findings">View findings ↗</a>')+
+    '</div>'+panel("Recent activity","Latest execution events",'<div class="panel-body">'+(data?.events.length?timeline([...data.events].reverse(),3):smallEmpty("Your activity timeline","Import a worker event log to see the decisions and checkpoints."))+'</div>','<a class="text-link" href="#runs">View activity ↗</a>')+
+    '<div class="section-heading toolchain-heading"><h2>Integrated toolchain</h2><a class="text-link" href="#evidence">Inspect evidence ↗</a></div>'+integrationRows();
 }
 function findings() {
   if(!data) return panel("Security queue","No scan connected",empty("No security findings loaded","Import audit evidence or start a local scan in your workspace."));
