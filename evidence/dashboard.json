@@ -1,16 +1,51 @@
 {
   "version": 1,
   "source": "redacted-sqlite-worker",
-  "publishedAt": "2026-12-23T15:29:32.063Z",
+  "publishedAt": "2026-12-23T15:31:33.933Z",
   "records": [
     {
-      "id": "631b94db-92e1-4107-a00b-d02fe5800c06",
+      "id": "b5aead40-473f-4084-8e06-844144c9dceb",
       "phase": "audit",
-      "activeMs": 21488306,
+      "activeMs": 2665,
+      "cycles": 1,
+      "failures": 0,
+      "smoke": false,
+      "lastRecordedAt": "2026-12-23T15:31:11.037Z",
+      "workerVersion": "legacy-triage"
+    },
+    {
+      "id": "b5aead40-473f-4084-8e06-844144c9dceb",
+      "at": "2026-12-23T15:31:08.372Z",
+      "kind": "started",
+      "model": "google:gemini-3.5-flash-lite"
+    },
+    {
+      "id": "b5aead40-473f-4084-8e06-844144c9dceb",
+      "at": "2026-12-23T15:31:09.185Z",
+      "kind": "audit",
+      "counts": {
+        "critical": 0,
+        "high": 0,
+        "moderate": 0,
+        "low": 0,
+        "info": 0,
+        "total": 0
+      }
+    },
+    {
+      "id": "b5aead40-473f-4084-8e06-844144c9dceb",
+      "at": "2026-12-23T15:31:11.037Z",
+      "kind": "inference",
+      "role": "legacy-triage"
+    },
+    {
+      "id": "631b94db-92e1-4107-a00b-d02fe5800c06",
+      "phase": "complete",
+      "activeMs": 21600006,
       "cycles": 36,
       "failures": 0,
       "smoke": false,
-      "lastRecordedAt": "2026-12-23T15:29:15.550Z",
+      "lastRecordedAt": "2026-12-23T15:31:07.238Z",
       "workerVersion": "legacy-triage"
     },
     {
@@ -702,6 +737,11 @@
       "at": "2026-12-23T15:22:45.506Z",
       "kind": "inference",
       "role": "legacy-triage"
+    },
+    {
+      "id": "631b94db-92e1-4107-a00b-d02fe5800c06",
+      "at": "2026-12-23T15:31:07.238Z",
+      "kind": "complete"
     },
     {
       "id": "327c0d22-031d-411c-80b2-4359d853bb74",
