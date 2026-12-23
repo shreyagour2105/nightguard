@@ -139,14 +139,17 @@ if (!local) {
   function readinessItems(){
     const production=preferredShift(runFiles.filter(r=>r.smoke===false));
     const complete=isQualifiedShift(production);
-    const recovered=arr(production?.events).some(e=>e.kind==="recovered");
-    const proposals=arr(production?.events).some(e=>e.kind==="proposal");
-    const roles=new Set(arr(production?.events).filter(e=>e.kind==="inference").map(e=>e.role));
+    const completedRuns=runFiles.filter(r=>r.phase==="complete"&&r.events.some(e=>e.kind==="complete"));
+    const hasRecovery=r=>r.events.some((e,i)=>e.kind==="recovered"&&r.events.slice(0,i).some(x=>x.kind==="audit")&&r.events.slice(i+1).some(x=>x.kind==="inference"));
+    const recoveryRun=completedRuns.find(hasRecovery);
+    const rolesIn=r=>new Set(r.events.filter(e=>e.kind==="inference").map(e=>e.role));
+    const teamRun=completedRuns.find(r=>["scout","remediator","gatekeeper"].every(role=>rolesIn(r).has(role)));
+    const proposals=completedRuns.some(r=>r.events.some(e=>e.kind==="proposal"));
     return [
       ["Six-hour unattended shift",complete?"Recorded complete":production?duration(production.active)+" recorded":"No production run",complete?"good":"warn","#runs"],
       ["Main SonarQube quality gate",gateLabel(),verifiedGate()?"good":headVerified&&repoSnapshot.gate?.status==="failure"?"bad":"warn",sonarUrl],
-      ["Pull-the-plug recovery",recovered?"Recovery event recorded":"No recovery event in published production run",recovered?"good":"warn","#runs"],
-      ["Multi-agent execution",roles.size>=2?roles.size+" distinct response roles recorded":roles.size+" response role recorded",roles.size>=2?"good":"warn","#runs"],
+      ["Pull-the-plug recovery",recoveryRun?(recoveryRun.smoke?"Separate smoke test resumed and completed":"Production run resumed and completed"):"No completed recovery record",recoveryRun?"good":"warn","#runs"],
+      ["Multi-agent execution",teamRun?(teamRun.smoke?"3 roles recorded in separate short test; not six hours":"3 distinct response roles recorded"):complete?"Six-hour shift used legacy triage; three-role test pending":"Three-role execution pending",teamRun?"good":"warn","#runs"],
       ["Tirion coding evidence",proposals?"Proposal event recorded; inspect source":"Separate coding session evidence required","warn","#remediations"]
     ];
   }
