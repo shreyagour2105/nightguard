@@ -136,9 +136,7 @@ function showNotice(message,error=false) {
 }
 function clearNotice() {$("notification").hidden=true;}
 function countFindings() {return data?.counts?.total ?? (data?.audited ? data.findings.length : null);}
-function hasRun() {return data !== null;}
 function isLiveScan() {return online && data?.type==="local scan" && data.source==="Local workspace API";}
-function statusStyle() {return data?.status.toLowerCase()==="completed"?"good":data?.status.toLowerCase()==="incomplete"||data?.status.toLowerCase()==="cancelled"?"bad":"";}
 function reportDownload() {
   if (!data) return;
   const content=JSON.stringify({format:"NightGuard inspected records",runId:data.id,source:data.type,records:data.raw},null,2);
