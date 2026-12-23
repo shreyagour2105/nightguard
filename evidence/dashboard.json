@@ -1,16 +1,16 @@
 {
   "version": 1,
   "source": "redacted-sqlite-worker",
-  "publishedAt": "2026-12-23T13:31:25.087Z",
+  "publishedAt": "2026-12-23T13:33:27.061Z",
   "records": [
     {
       "id": "631b94db-92e1-4107-a00b-d02fe5800c06",
       "phase": "audit",
-      "activeMs": 14397367,
-      "cycles": 24,
+      "activeMs": 14519680,
+      "cycles": 25,
       "failures": 0,
       "smoke": false,
-      "lastRecordedAt": "2026-12-23T13:31:04.617Z",
+      "lastRecordedAt": "2026-12-23T13:33:06.929Z",
       "workerVersion": "legacy-triage"
     },
     {
@@ -472,6 +472,25 @@
     {
       "id": "631b94db-92e1-4107-a00b-d02fe5800c06",
       "at": "2026-12-23T13:22:04.556Z",
+      "kind": "inference",
+      "role": "legacy-triage"
+    },
+    {
+      "id": "631b94db-92e1-4107-a00b-d02fe5800c06",
+      "at": "2026-12-23T13:32:05.474Z",
+      "kind": "audit",
+      "counts": {
+        "critical": 0,
+        "high": 0,
+        "moderate": 0,
+        "low": 0,
+        "info": 0,
+        "total": 0
+      }
+    },
+    {
+      "id": "631b94db-92e1-4107-a00b-d02fe5800c06",
+      "at": "2026-12-23T13:32:06.922Z",
       "kind": "inference",
       "role": "legacy-triage"
     },
