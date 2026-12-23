@@ -1,16 +1,237 @@
 {
   "version": 1,
   "source": "redacted-sqlite-worker",
-  "publishedAt": "2026-12-23T15:11:12.108Z",
+  "publishedAt": "2026-12-23T16:34:43.194Z",
   "records": [
     {
-      "id": "631b94db-92e1-4107-a00b-d02fe5800c06",
+      "id": "b5aead40-473f-4084-8e06-844144c9dceb",
       "phase": "audit",
-      "activeMs": 20397918,
-      "cycles": 34,
+      "activeMs": 3785415,
+      "cycles": 7,
       "failures": 0,
       "smoke": false,
-      "lastRecordedAt": "2026-12-23T15:11:05.154Z",
+      "lastRecordedAt": "2026-12-23T16:34:13.746Z",
+      "workerVersion": "legacy-triage"
+    },
+    {
+      "id": "b5aead40-473f-4084-8e06-844144c9dceb",
+      "at": "2026-12-23T15:31:08.372Z",
+      "kind": "started",
+      "model": "google:gemini-3.5-flash-lite"
+    },
+    {
+      "id": "b5aead40-473f-4084-8e06-844144c9dceb",
+      "at": "2026-12-23T15:31:09.185Z",
+      "kind": "audit",
+      "counts": {
+        "critical": 0,
+        "high": 0,
+        "moderate": 0,
+        "low": 0,
+        "info": 0,
+        "total": 0
+      }
+    },
+    {
+      "id": "b5aead40-473f-4084-8e06-844144c9dceb",
+      "at": "2026-12-23T15:31:11.037Z",
+      "kind": "inference",
+      "role": "legacy-triage"
+    },
+    {
+      "id": "b5aead40-473f-4084-8e06-844144c9dceb",
+      "at": "2026-12-23T15:41:11.936Z",
+      "kind": "audit",
+      "counts": {
+        "critical": 0,
+        "high": 0,
+        "moderate": 0,
+        "low": 0,
+        "info": 0,
+        "total": 0
+      }
+    },
+    {
+      "id": "b5aead40-473f-4084-8e06-844144c9dceb",
+      "at": "2026-12-23T15:41:19.728Z",
+      "kind": "inference",
+      "role": "legacy-triage"
+    },
+    {
+      "id": "b5aead40-473f-4084-8e06-844144c9dceb",
+      "at": "2026-12-23T15:51:20.607Z",
+      "kind": "audit",
+      "counts": {
+        "critical": 0,
+        "high": 0,
+        "moderate": 0,
+        "low": 0,
+        "info": 0,
+        "total": 0
+      }
+    },
+    {
+      "id": "b5aead40-473f-4084-8e06-844144c9dceb",
+      "at": "2026-12-23T15:51:23.128Z",
+      "kind": "inference",
+      "role": "legacy-triage"
+    },
+    {
+      "id": "b5aead40-473f-4084-8e06-844144c9dceb",
+      "at": "2026-12-23T16:01:23.963Z",
+      "kind": "audit",
+      "counts": {
+        "critical": 0,
+        "high": 0,
+        "moderate": 0,
+        "low": 0,
+        "info": 0,
+        "total": 0
+      }
+    },
+    {
+      "id": "b5aead40-473f-4084-8e06-844144c9dceb",
+      "at": "2026-12-23T16:01:25.612Z",
+      "kind": "inference",
+      "role": "legacy-triage"
+    },
+    {
+      "id": "b5aead40-473f-4084-8e06-844144c9dceb",
+      "at": "2026-12-23T16:11:26.495Z",
+      "kind": "audit",
+      "counts": {
+        "critical": 0,
+        "high": 0,
+        "moderate": 0,
+        "low": 0,
+        "info": 0,
+        "total": 0
+      }
+    },
+    {
+      "id": "b5aead40-473f-4084-8e06-844144c9dceb",
+      "at": "2026-12-23T16:11:31.535Z",
+      "kind": "inference",
+      "role": "legacy-triage"
+    },
+    {
+      "id": "b5aead40-473f-4084-8e06-844144c9dceb",
+      "at": "2026-12-23T16:21:32.350Z",
+      "kind": "audit",
+      "counts": {
+        "critical": 0,
+        "high": 0,
+        "moderate": 0,
+        "low": 0,
+        "info": 0,
+        "total": 0
+      }
+    },
+    {
+      "id": "b5aead40-473f-4084-8e06-844144c9dceb",
+      "at": "2026-12-23T16:21:33.288Z",
+      "kind": "inference",
+      "role": "legacy-triage"
+    },
+    {
+      "id": "b5aead40-473f-4084-8e06-844144c9dceb",
+      "at": "2026-12-23T16:31:34.137Z",
+      "kind": "audit",
+      "counts": {
+        "critical": 0,
+        "high": 0,
+        "moderate": 0,
+        "low": 0,
+        "info": 0,
+        "total": 0
+      }
+    },
+    {
+      "id": "b5aead40-473f-4084-8e06-844144c9dceb",
+      "at": "2026-12-23T16:31:43.731Z",
+      "kind": "inference",
+      "role": "legacy-triage"
+    },
+    {
+      "id": "b65dfbb0-3355-4227-9618-ad5f592d7826",
+      "phase": "complete",
+      "activeMs": 20977,
+      "cycles": 1,
+      "failures": 0,
+      "smoke": true,
+      "lastRecordedAt": "2026-12-23T15:52:24.105Z",
+      "workerVersion": "multi-role"
+    },
+    {
+      "id": "b65dfbb0-3355-4227-9618-ad5f592d7826",
+      "at": "2026-12-23T15:52:02.645Z",
+      "kind": "started",
+      "taskId": "2bd2a03d-830b-4e69-a2a8-37fe6eae5ccf",
+      "attemptId": "a6f1e468-f79d-4075-99e6-5c1623bc0c32",
+      "model": "google:gemini-3.5-flash-lite"
+    },
+    {
+      "id": "b65dfbb0-3355-4227-9618-ad5f592d7826",
+      "at": "2026-12-23T15:52:03.217Z",
+      "kind": "audit",
+      "taskId": "2bd2a03d-830b-4e69-a2a8-37fe6eae5ccf",
+      "attemptId": "a6f1e468-f79d-4075-99e6-5c1623bc0c32",
+      "counts": {
+        "critical": 0,
+        "high": 0,
+        "moderate": 0,
+        "low": 0,
+        "info": 0,
+        "total": 0
+      }
+    },
+    {
+      "id": "b65dfbb0-3355-4227-9618-ad5f592d7826",
+      "at": "2026-12-23T15:52:03.701Z",
+      "kind": "recovered",
+      "taskId": "2bd2a03d-830b-4e69-a2a8-37fe6eae5ccf",
+      "attemptId": "796171fe-e813-4ceb-aa0b-bca9e83bd4ab",
+      "model": "google:gemini-3.5-flash-lite"
+    },
+    {
+      "id": "b65dfbb0-3355-4227-9618-ad5f592d7826",
+      "at": "2026-12-23T15:52:12.281Z",
+      "kind": "inference",
+      "taskId": "2bd2a03d-830b-4e69-a2a8-37fe6eae5ccf",
+      "attemptId": "796171fe-e813-4ceb-aa0b-bca9e83bd4ab",
+      "role": "scout"
+    },
+    {
+      "id": "b65dfbb0-3355-4227-9618-ad5f592d7826",
+      "at": "2026-12-23T15:52:18.384Z",
+      "kind": "inference",
+      "taskId": "2bd2a03d-830b-4e69-a2a8-37fe6eae5ccf",
+      "attemptId": "796171fe-e813-4ceb-aa0b-bca9e83bd4ab",
+      "role": "remediator"
+    },
+    {
+      "id": "b65dfbb0-3355-4227-9618-ad5f592d7826",
+      "at": "2026-12-23T15:52:24.104Z",
+      "kind": "inference",
+      "taskId": "2bd2a03d-830b-4e69-a2a8-37fe6eae5ccf",
+      "attemptId": "796171fe-e813-4ceb-aa0b-bca9e83bd4ab",
+      "role": "gatekeeper"
+    },
+    {
+      "id": "b65dfbb0-3355-4227-9618-ad5f592d7826",
+      "at": "2026-12-23T15:52:24.105Z",
+      "kind": "complete",
+      "taskId": "2bd2a03d-830b-4e69-a2a8-37fe6eae5ccf",
+      "attemptId": "796171fe-e813-4ceb-aa0b-bca9e83bd4ab"
+    },
+    {
+      "id": "631b94db-92e1-4107-a00b-d02fe5800c06",
+      "phase": "complete",
+      "activeMs": 21600006,
+      "cycles": 36,
+      "failures": 0,
+      "smoke": false,
+      "lastRecordedAt": "2026-12-23T15:31:07.238Z",
       "workerVersion": "legacy-triage"
     },
     {
@@ -664,6 +885,49 @@
       "at": "2026-12-23T15:02:35.094Z",
       "kind": "inference",
       "role": "legacy-triage"
+    },
+    {
+      "id": "631b94db-92e1-4107-a00b-d02fe5800c06",
+      "at": "2026-12-23T15:12:35.922Z",
+      "kind": "audit",
+      "counts": {
+        "critical": 0,
+        "high": 0,
+        "moderate": 0,
+        "low": 0,
+        "info": 0,
+        "total": 0
+      }
+    },
+    {
+      "id": "631b94db-92e1-4107-a00b-d02fe5800c06",
+      "at": "2026-12-23T15:12:41.360Z",
+      "kind": "inference",
+      "role": "legacy-triage"
+    },
+    {
+      "id": "631b94db-92e1-4107-a00b-d02fe5800c06",
+      "at": "2026-12-23T15:22:42.236Z",
+      "kind": "audit",
+      "counts": {
+        "critical": 0,
+        "high": 0,
+        "moderate": 0,
+        "low": 0,
+        "info": 0,
+        "total": 0
+      }
+    },
+    {
+      "id": "631b94db-92e1-4107-a00b-d02fe5800c06",
+      "at": "2026-12-23T15:22:45.506Z",
+      "kind": "inference",
+      "role": "legacy-triage"
+    },
+    {
+      "id": "631b94db-92e1-4107-a00b-d02fe5800c06",
+      "at": "2026-12-23T15:31:07.238Z",
+      "kind": "complete"
     },
     {
       "id": "327c0d22-031d-411c-80b2-4359d853bb74",

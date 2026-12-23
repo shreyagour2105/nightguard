@@ -13,6 +13,15 @@ async function get(url,options={}){
 }
 async function safe(fn){try{return await fn();}catch{return null;}}
 function git(path){return get(gh+path,{headers});}
+async function workerSnapshot(){
+ const ref=await safe(()=>git("/git/ref/heads/nightguard-evidence"));
+ const sha=ref?.object?.sha;
+ if(typeof sha==="string"&&/^[a-f0-9]{40}$/i.test(sha)){
+  const exact=await safe(()=>get(raw+"/"+sha+"/evidence/dashboard.json"));
+  if(exact?.source==="redacted-sqlite-worker"&&Array.isArray(exact.records))return exact;
+ }
+ return get(raw+"/nightguard-evidence/evidence/dashboard.json");
+}
 function runs(response){return list(response?.workflow_runs).filter(r=>Number.isSafeInteger(r.id)).map(r=>({id:r.id,name:string(r.name),branch:string(r.head_branch),sha:string(r.head_sha),status:string(r.status),conclusion:string(r.conclusion),createdAt:string(r.created_at),updatedAt:string(r.updated_at),url:"https://github.com/"+repository+"/actions/runs/"+r.id}));}
 function prs(response){return list(response).filter(r=>Number.isSafeInteger(r.number)).map(r=>({number:r.number,title:string(r.title),state:string(r.state),draft:Boolean(r.draft),head:string(r.head?.ref),base:string(r.base?.ref),updatedAt:string(r.updated_at),url:"https://github.com/"+repository+"/pull/"+r.number}));}
 function gate(checks,sha){
@@ -53,7 +62,7 @@ async function osvScan(sha){
 }
 export async function GET(request){
  const metadataOnly=request?.url&&new URL(request.url).searchParams.get("view")==="checks";
- const [head,workflows,pulls,published]=await Promise.all([safe(()=>git("/git/ref/heads/main")),safe(()=>git("/actions/runs?branch=main&per_page=15")),safe(()=>git("/pulls?state=open&per_page=20")),safe(()=>get(raw+"/nightguard-evidence/evidence/dashboard.json"))]);
+ const [head,workflows,pulls,published]=await Promise.all([safe(()=>git("/git/ref/heads/main")),safe(()=>git("/actions/runs?branch=main&per_page=15")),safe(()=>git("/pulls?state=open&per_page=20")),safe(workerSnapshot)]);
  const sha=string(head?.object?.sha);
  const exactRun=list(workflows?.workflow_runs).find(r=>r.head_sha===sha&&r.head_branch==="main"&&r.name==="NightGuard CI/CD"&&Number.isSafeInteger(r.id));
  const [checks,scan,jobResponse]=sha?await Promise.all([safe(()=>git("/commits/"+sha+"/check-runs?app_id=12526&filter=latest")),metadataOnly?Promise.resolve(null):safe(()=>osvScan(sha)),exactRun?safe(()=>git("/actions/runs/"+exactRun.id+"/jobs")):Promise.resolve(null)]):[null,null,null];
