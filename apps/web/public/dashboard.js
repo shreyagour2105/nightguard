@@ -11,7 +11,7 @@ const local = ["localhost","127.0.0.1","[::1]"].includes(location.hostname);
 const routes = {
   overview:["Overview","Review your overnight security maintenance."],
   runs:["Shift activity","Inspect execution steps, agent responses and recovery checkpoints."],
-  findings:["Findings","Review dependency vulnerabilities and SonarQube issues reported by your scan."],
+  findings:["Findings","Compare audit results, advisory coverage and the exact-revision quality gate."],
   remediations:["Remediations","Inspect proposed changes and verification evidence before taking action."],
   evidence:["Evidence","Trace every recorded action back to its source."],
   report:["Morning report","Review the shift and export the recorded results."],
@@ -188,7 +188,8 @@ function pipeline() {
   let current=data?.phase||"";
   if(current==="sonar")current="audit";
   if(current==="tirion")current="remediator";
-  const steps=phaseDefs.map(([id,title,desc,icon])=>{
+  const definitions=data?.workerVersion==="legacy-triage"?[["audit","Dependency audit","npm audit","◎"],["legacy-triage","AI triage","Model response","◇"]]:phaseDefs;
+  const steps=definitions.map(([id,title,desc,icon])=>{
     const state=seen.has(id)?"done":current===id?"active":"";
     return '<div class="phase '+state+'"><div class="phase-icon" aria-hidden="true">'+(state==="done"?"✓":icon)+'</div><strong>'+title+'</strong><small>'+desc+'</small><small>'+ (state==="done"?"Recorded":state==="active"?"Last checkpoint":"Awaiting evidence")+'</small></div>';
   }).join("");
