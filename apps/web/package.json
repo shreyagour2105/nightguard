@@ -12,6 +12,7 @@
     "react-bootstrap": "^2",
     "bootstrap": "^5",
     "socket.io-client": "^4",
-    "uuid": "latest"
+    "@nightguard/security": "0.1.0",
+    "@nightguard/agents": "0.1.0"
   }
 }

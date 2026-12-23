@@ -1,7 +1,7 @@
 // apps/web/src/index.tsx
 // NightGuard web frontend - premium security operations dashboard
 
-import React, { useState, useEffect, useRef, useCallback } from "react"
+import { useState, useEffect, useCallback } from "react"
 import {
   Container,
   Row,
@@ -10,14 +10,9 @@ import {
   Badge,
   Button,
   Table,
-  TableBody,
-  TableHeader,
-  TableRow,
-  TableCell,
-  Spinner,
   Alert,
 } from "react-bootstrap"
-import { v4 as uuidv4 } from "uuid"
+import type { ScanResults } from "@nightguard/security"
 import { io } from "socket.io-client"
 import "bootstrap/dist/css/bootstrap.min.css"
 import "bootstrap/dist/css/bootstrap-reboot.min.css"
@@ -67,7 +62,15 @@ type ShiftMetadata = {
 
 type EvidenceLink = {
   id: string
-  type: "advisory" | "scout-decision" | "remediation-plan" | "tirion-session" | "git-diff" | "verification-result" | "sonarqube-analysis" | "pull-request"
+  type:
+    | "advisory"
+    | "scout-decision"
+    | "remediation-plan"
+    | "tirion-session"
+    | "git-diff"
+    | "verification-result"
+    | "sonarqube-analysis"
+    | "pull-request"
   reference: string
   timestamp: string
   description: string
@@ -122,8 +125,13 @@ const stateOrder: ShiftStatus[] = [
 function getStateInfo(state: ShiftStatus) {
   return {
     color: stateColors[state] || { bg: "#6B7280", text: "white" },
-    isCompleted: state === "REPORTED" || state === "FAILED" || state === "REJECTED" || state === "CANCELLED",
-    isRunning: !stateColors[state].bg.includes("500") || state === "TIRION_RUNNING",
+    isCompleted:
+      state === "REPORTED" ||
+      state === "FAILED" ||
+      state === "REJECTED" ||
+      state === "CANCELLED",
+    isRunning:
+      !stateColors[state].bg.includes("500") || state === "TIRION_RUNNING",
   }
 }
 
@@ -135,7 +143,9 @@ interface NightGuardDashboardProps {
   initialRunId?: string
 }
 
-export function NightGuardDashboard({ initialRunId }: NightGuardDashboardProps = {}) {
+export function NightGuardDashboard({
+  initialRunId,
+}: NightGuardDashboardProps = {}) {
   const [runId, setRunId] = useState(initialRunId || "")
   const [shiftState, setShiftState] = useState<ShiftStatus>("QUEUED")
   const [phase, setPhase] = useState<ShiftPhase>("scout")
@@ -154,90 +164,74 @@ export function NightGuardDashboard({ initialRunId }: NightGuardDashboardProps =
     failedAttempts: 0,
     recoveryEvents: 0,
   })
-  const [scanResults, setScanResults] = useState<any>(null)
-  const [findings, setFindings] = useState<any[]>([])
+  const [scanResults, setScanResults] = useState<ScanResults | null>(null)
+  const findings = scanResults?.npmFindings ?? []
   const [evidenceLinks, setEvidenceLinks] = useState<EvidenceLink[]>([])
-  const [statusMessage, setStatusMessage] = useState<string>("")
-
-  const socketRef = useRef<ReturnType<typeof io> | null>(null)
-  const mountRef = useRef(true)
-
-  // Connect to socket.io server
+  const [statusMessage, setStatusMessage] = useState("")
+  type Snapshot = {
+    metadata: ShiftMetadata
+    evidenceChain: string
+    scanResults?: ScanResults
+  }
+  const update = useCallback((data: Snapshot) => {
+    setMetadata(data.metadata)
+    setRunId(data.metadata.runId)
+    setShiftState(data.metadata.workflow)
+    setPhase(data.metadata.currentPhase)
+    const chain = JSON.parse(data.evidenceChain) as { evidence: EvidenceLink[] }
+    setEvidenceLinks(chain.evidence)
+    if (data.scanResults) setScanResults(data.scanResults)
+  }, [])
   useEffect(() => {
     if (!runId) return
-
-    socketRef.current = io("http://localhost:3000", {
-      auth: { runId },
-      transports: ["websocket"],
+    const socket = io({ transports: ["websocket"] })
+    const controller = new AbortController()
+    socket.on("state-updated", (data: Snapshot) => {
+      if (data.metadata.runId === runId) update(data)
     })
-
-    socketRef.current.on("connect", () => {
-      console.log("Socket connected")
-    })
-
-    socketRef.current.on("state-updated", (data: any) => {
-      console.log("State updated:", data)
-      if (data.runId === runId) {
-        setShiftState(data.workflow as ShiftStatus)
-        setPhase(data.currentPhase as ShiftPhase)
-        setMetadata({
-          ...metadata,
-          ...data,
-        })
-      }
-    })
-
-    return () => {
-      socketRef.current?.disconnect()
-      mountRef.current = false
+    async function load() {
+      const response = await fetch("/api/snapshot", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ runId }),
+        signal: controller.signal,
+      })
+      if (!response.ok) throw Error()
+      const data = (await response.json()) as Snapshot
+      if (!controller.signal.aborted) update(data)
     }
-  }, [runId])
-
-  // Initial state fetch
-  useEffect(() => {
-    if (!runId) return
-
-    ;(async () => {
-      try {
-        const res = await fetch(`/api/shift/${runId}`)
-        const data = await res.json()
-        setShiftState(data.workflow as ShiftStatus)
-        setMetadata(data.metadata || metadata)
-        setEvidenceLinks(data.evidenceChain ? [] : []) // Parse from JSON
-        setStatusMessage(data.message || "")
-      } catch (error) {
-        console.error("Failed to fetch initial state:", error)
-      }
-    })()
-  }, [runId])
-
-  // Fetch scan results
-  useEffect(() => {
-    if (!runId) return
-
-    ;(async () => {
-      try {
-        const res = await fetch(`/api/scan/${runId}`)
-        const data = await res.json()
-        setScanResults(data.scanResults)
-      } catch (error) {
-        console.error("Failed to fetch scan results:", error)
-      }
-    })()
-  }, [runId])
-
-  // Handle emergency stop
-  const handleEmergencyStop = useCallback(() => {
-    if (!runId) return
-    fetch("/api/emergency-stop", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ runId }),
+    void load().catch(() => {
+      if (!controller.signal.aborted) setStatusMessage("Unable to load scan")
     })
-  }, [runId])
+    return () => {
+      controller.abort()
+      socket.disconnect()
+    }
+  }, [runId, update])
+  async function action(path: string) {
+    setStatusMessage("Working…")
+    try {
+      const response = await fetch("/api/" + path, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(runId ? { runId } : {}),
+      })
+      if (!response.ok) throw Error()
+      update((await response.json()) as Snapshot)
+      setStatusMessage("")
+    } catch {
+      setStatusMessage(
+        "Request failed. Check the local API and scan configuration.",
+      )
+    }
+  }
+  const handleEmergencyStop = () => {
+    void action("emergency-stop")
+  }
 
   // Format runtime
   const formatRuntime = useCallback((start: string): string => {
+    if (!start) return "—"
     const startTime = new Date(start).getTime()
     const endTime = new Date().getTime()
     const diffMs = endTime - startTime
@@ -266,20 +260,6 @@ export function NightGuardDashboard({ initialRunId }: NightGuardDashboardProps =
     return bgMap[bg] || "secondary"
   }, [])
 
-  // Check if state is in progress
-  const isStateRunning = useCallback((state: ShiftStatus) => {
-    return [
-      "DISCOVERING",
-      "TRIAGING",
-      "PLANNED",
-      "WORKTREE_READY",
-      "TIRION_RUNNING",
-      "PATCH_GENERATED",
-      "VERIFYING",
-      "SONAR_PENDING",
-    ].includes(state)
-  }, [])
-
   // Progress bar percentage
   const getProgressPercentage = useCallback((state: ShiftStatus) => {
     const currentIndex = stateOrder.indexOf(state)
@@ -288,83 +268,81 @@ export function NightGuardDashboard({ initialRunId }: NightGuardDashboardProps =
   }, [])
 
   // Render state progress item
-  const renderProgressItem = useCallback((state: ShiftStatus) => {
-    const { color: bg } = stateColors[state] || { bg: "#6B7280" }
-    const percentage = getProgressPercentage(state)
-    const isCurrent = state === shiftState
-    const completed = stateOrder.indexOf(state) < stateOrder.indexOf(shiftState)
-
-    return (
-      <TableRow key={state} className="align-items-center">
-        <TableCell>
-          <Badge
-            variant="light"
-            className={`bg-${getStateBadgeClass(state)} text-white`}
-            style={{ width: "auto", padding: "0 8px" }}
-          >
-            {state}
-          </Badge>
-        </TableCell>
-        <TableCell>
-          <div className="progress" style={{ height: 8 }}>
-            <div
-              className={`progress-bar bg-${getStateBadgeClass(state)}`}
-              role="progressbar"
-              style={{ width: `${percentage}%` }}
-              aria-valuemin="0"
-              aria-valuemax="100"
+  const renderProgressItem = useCallback(
+    (state: ShiftStatus) => {
+      const percentage = getProgressPercentage(state)
+      return (
+        <tr key={state} className="align-items-center">
+          <td>
+            <Badge
+              bg="light"
+              className={`bg-${getStateBadgeClass(state)} text-white`}
+              style={{ width: "auto", padding: "0 8px" }}
             >
-              &nbsp;{percentage}%
+              {state}
+            </Badge>
+          </td>
+          <td>
+            <div className="progress" style={{ height: 8 }}>
+              <div
+                className={`progress-bar bg-${getStateBadgeClass(state)}`}
+                role="progressbar"
+                style={{ width: `${percentage}%` }}
+                aria-valuemin={0}
+                aria-valuemax={100}
+              >
+                &nbsp;{percentage}%
+              </div>
             </div>
-          </div>
-        </TableCell>
-      </TableRow>
-    )
-  }, [shiftState, getProgressPercentage, getStateBadgeClass])
+          </td>
+        </tr>
+      )
+    },
+    [shiftState, getProgressPercentage, getStateBadgeClass],
+  )
 
   // Render findings table
   const renderFindingsTable = useCallback(() => {
     if (!findings || findings.length === 0) {
-      return (
-        <Table.Row>
-          <TableCell colSpan={7}>
-            <Spinner className="spinner-border spinner-border-sm me-2" />
-            No findings
-          </TableCell>
-        </Table.Row>
-      )
+      return <p>No npm findings</p>
     }
 
     return (
-      <Table.Bordered>
-        <Table.Header>
-          <Table.Row>
-            <TableCell>Severity</TableCell>
-            <TableCell>Package</TableCell>
-            <TableCell>Installed</TableCell>
-            <TableCell>Fixed</TableCell>
-            <TableCell>Advisory</TableCell>
-            <TableCell>Source</TableCell>
-            <TableCell>Action</TableCell>
-          </Table.Row>
-        </Table.Header>
-        <Table.Body>
-          {findings.map((f: any, idx: number) => (
-            <Table.Row key={idx}>
-              <TableCell>
+      <Table bordered>
+        <thead>
+          <tr>
+            <td>Severity</td>
+            <td>Package</td>
+            <td>Installed</td>
+            <td>Fixed</td>
+            <td>Advisory</td>
+            <td>Source</td>
+            <td>Action</td>
+          </tr>
+        </thead>
+        <tbody>
+          {findings.map((f, idx) => (
+            <tr key={idx}>
+              <td>
                 <Badge
-                  variant={f.severity === "critical" ? "danger" : f.severity === "high" ? "warning" : "secondary"}
+                  bg={
+                    f.severity === "critical"
+                      ? "danger"
+                      : f.severity === "high"
+                        ? "warning"
+                        : "secondary"
+                  }
                   style={{ fontSize: "0.7rem" }}
                 >
                   {f.severity}
                 </Badge>
-              </TableCell>
-              <TableCell>{f.packageName}</TableCell>
-              <TableCell>{f.installedVersion}</TableCell>
-              <TableCell>{f.fixedVersion || "N/A"}</TableCell>
-              <TableCell>{f.title}</TableCell>
-              <TableCell>{f.source || "unknown"}</TableCell>
-              <TableCell>
+              </td>
+              <td>{f.packageName}</td>
+              <td>{f.installedVersion}</td>
+              <td>{f.fixedVersion || "N/A"}</td>
+              <td>{f.title}</td>
+              <td>npm audit</td>
+              <td>
                 <Button
                   size="sm"
                   variant="link"
@@ -373,11 +351,11 @@ export function NightGuardDashboard({ initialRunId }: NightGuardDashboardProps =
                 >
                   View
                 </Button>
-              </TableCell>
-            </Table.Row>
+              </td>
+            </tr>
           ))}
-        </Table.Body>
-      </Table.Bordered>
+        </tbody>
+      </Table>
     )
   }, [findings])
 
@@ -414,73 +392,23 @@ export function NightGuardDashboard({ initialRunId }: NightGuardDashboardProps =
     )
   }, [evidenceLinks])
 
-  // Render action buttons based on state
-  const renderActionButtons = useCallback(() => {
-    const stateInfo = getStateInfo(shiftState)
-
-    if (stateInfo.isCompleted) {
-      return null
-    }
-
-    // Different buttons based on current phase
-    switch (phase) {
-      case "scout":
-        return (
-          <>
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() => setShiftState("DISCOVERING")}
-            >
-              Run Scout
-            </Button>
-            <Button
-              variant="primary"
-              size="sm"
-              onClick={() => setShiftState("TRIAGING")}
-              disabled={findings.length === 0}
-            >
-              Triage Findings
-            </Button>
-          </>
-        )
-      case "remediator":
-        return (
-          <Button
-            variant="primary"
-            size="sm"
-            onClick={() => setShiftState("WORKTREE_READY")}
-            disabled={findings.length === 0}
-          >
-            Generate Patch via Tirion
-          </Button>
-        )
-      case "gatekeeper":
-        return (
-          <Button
-            variant="success"
-            size="sm"
-            onClick={() => setShiftState("VERIFIED")}
-            disabled={false}
-          >
-            Validate Patch
-          </Button>
-        )
-      case "report":
-        return (
-          <Button
-            variant="info"
-            size="sm"
-            onClick={() => setShiftState("REPORTED")}
-            disabled={false}
-          >
-            Generate Morning Report
-          </Button>
-        )
-      default:
-        return null
-    }
-  }, [shiftState, phase, findings.length])
+  function renderActionButtons() {
+    if (!runId)
+      return (
+        <Button onClick={() => void action("shift/start")}>
+          Start local scan
+        </Button>
+      )
+    if (getStateInfo(shiftState).isCompleted) return null
+    return (
+      <>
+        <Button onClick={() => void action("scout/run")}>Run Scout</Button>{" "}
+        <Button onClick={() => void action("report/generate")}>
+          Generate morning report
+        </Button>
+      </>
+    )
+  }
 
   // Main render
   return (
@@ -496,7 +424,7 @@ export function NightGuardDashboard({ initialRunId }: NightGuardDashboardProps =
             <Card.Body>
               <h5 className="card-title">Shift Status</h5>
               <Badge
-                variant="light"
+                bg="light"
                 className={`bg-${getStateBadgeClass(shiftState).replace("bg-", "")} text-white`}
                 style={{ fontSize: "1.2rem", padding: "10px 20px" }}
               >
@@ -513,7 +441,7 @@ export function NightGuardDashboard({ initialRunId }: NightGuardDashboardProps =
             <Card.Body>
               <h5 className="card-title">Current Phase</h5>
               <Badge
-                variant="light"
+                bg="light"
                 className={`bg-${getStateBadgeClass(shiftState).replace("bg-", "")} text-white`}
                 style={{ fontSize: "1.2rem", padding: "10px 20px" }}
               >
@@ -547,9 +475,9 @@ export function NightGuardDashboard({ initialRunId }: NightGuardDashboardProps =
                 Track the execution path through the state machine
               </p>
               <Table>
-                <Table.Row>
+                <tbody>
                   {stateOrder.map((state) => renderProgressItem(state))}
-                </Table.Row>
+                </tbody>
               </Table>
             </Card.Body>
           </Card>
@@ -588,7 +516,7 @@ export function NightGuardDashboard({ initialRunId }: NightGuardDashboardProps =
               <Button
                 variant="danger"
                 size="sm"
-                mt={2}
+                className="mt-2"
                 onClick={handleEmergencyStop}
                 disabled={!runId}
               >
@@ -607,8 +535,9 @@ export function NightGuardDashboard({ initialRunId }: NightGuardDashboardProps =
               <Card.Body>
                 <h5 className="card-title">Scan Results</h5>
                 <p className="small text-muted">
-                  Critical: {scanResults.criticalCount} | High: {scanResults.highCount}
-                  | Medium: {scanResults.mediumCount} | Low: {scanResults.lowCount}
+                  Critical: {scanResults.criticalCount} | High:{" "}
+                  {scanResults.highCount}| Medium: {scanResults.mediumCount} |
+                  Low: {scanResults.lowCount}
                 </p>
               </Card.Body>
             </Card>

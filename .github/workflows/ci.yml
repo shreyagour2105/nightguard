@@ -1,17 +1,12 @@
 name: NightGuard CI/CD
-
 on:
   push:
     branches: [main]
   pull_request:
-    branches: [main]
+    branches: [main, fix/ci-cd-pipeline]
   workflow_dispatch:
 
-permissions:
-  contents: read
-  pull-requests: read
-  security-events: write
-  id-token: write
+permissions: {}
 
 concurrency:
   group: ci-${{ github.ref }}
@@ -19,96 +14,97 @@ concurrency:
 
 jobs:
   build-and-test:
-    runs-on: ubuntu-latest
-    timeout-minutes: 60
     permissions:
       contents: read
-      pull-requests: read
-      security-events: write
-
+      checks: read
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
     steps:
-      - name: 🛠️ Checkout repository
-        uses: actions/checkout@f548e57e544e1ff5a4c46bf1e1b8685f8e4a348a
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
         with:
           fetch-depth: 0
-
-      - name: 🟢 Set up Node.js
-        uses: actions/setup-node@v4
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
         with:
-          node-version: '22.18'
-          cache: 'npm'
-
-      - name: 📦 Install dependencies
-        run: npm ci --legacy-peer-deps
-
-      - name: 📏 Lint
+          node-version: 24
+          cache: npm
+      - name: Install
+        run: npm ci --ignore-scripts
+      - name: Audit
+        run: npm audit
+      - name: Lint
         run: npm run lint
-
-      - name: ✅ Type Check
+      - name: Typecheck
         run: npm run typecheck
-
-      - name: 🧪 Run Unit Tests
-        run: npm test -- --reporter=verbose
-
-      - name: 🔐 Secret Scan
-        uses: trufflesecurity/trufflehog@40affe6446ce0c93eb7f5494a1d293a2b60f5469
+      - name: Test
+        run: npm test -- --coverage
+      - name: Build
+        run: npm run build
+      - name: Secret scan
+        uses: trufflesecurity/trufflehog@3dc82c45120c916f3c5bbc5d56f4a75bbb70cb47
         with:
-          path: ./
-          base: ./
-          args: '--no-verification --fail'
-
-      - name: 📊 SonarQube Analysis
-        uses: SonarSource/sonarqube-scan-action@v4
+          version: 3.101.0
+          extra_args: --no-verification  # Pinned action already supplies --fail
+      - name: Sonar quality gate
         env:
-          SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        with:
-          projectKey: nightguard
-          projectName: NightGuard
-          language: typescript
-          sources: packages/agents/src,packages/security/src,packages/integrations/src,packages/workflows/src,apps/api/src,apps/web/src
-          exclusions: 'apps/web/src/**/*.test.*,packages/**/__tests__/**,scripts/**,docs/**,runs/**'
-
-      - name: 📈 Upload coverage
+          GH_TOKEN: ${{ github.token }}
+          REVISION: ${{ github.event.pull_request.head.sha || github.sha }}
+          PR: ${{ github.event.pull_request.number }}
+        run: |
+          set -euo pipefail
+          # Automatic analysis is installed on this repository. Only the official app can attest a gate.
+          for attempt in {1..60}; do
+            result=$(gh api "repos/$GITHUB_REPOSITORY/commits/$REVISION/check-runs?app_id=12526&filter=latest" |
+              jq -r --arg sha "$REVISION" --arg pr "$PR" '
+                [.check_runs[] | select(.app.id==12526 and .app.slug=="sonarqubecloud"
+                  and .name=="SonarCloud Code Analysis" and .head_sha==$sha
+                  and (.details_url | startswith("https://sonarcloud.io/dashboard?id=shreyagour2105_nightguard&"))
+                  and ($pr=="" or (.details_url | endswith("pullRequest="+$pr))))] |
+                max_by(.id) | if .status=="completed" then .conclusion else "pending" end')
+            case "$result" in
+              success) echo "SonarQube Cloud passed for $REVISION"; exit 0 ;;
+              pending) echo "Awaiting SonarQube Cloud ($attempt/60)"; sleep 10 ;;
+              *) echo "::error::SonarQube Cloud returned $result for $REVISION"; exit 1 ;;
+            esac
+          done
+          echo "::error::Missing SonarQube Cloud verdict for $REVISION"
+          exit 1
+      - name: Upload coverage
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
           name: coverage-report
           path: coverage/
           retention-days: 30
-
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: dashboard
+          path: apps/web/dist
+          if-no-files-found: error
   deploy:
     needs: build-and-test
     runs-on: ubuntu-latest
-    if: github.ref == 'refs/heads/main'
-    timeout-minutes: 30
+    if: github.ref == 'refs/heads/main' && github.event_name == 'push'
     permissions:
       contents: read
-
+    timeout-minutes: 30
     steps:
-      - name: 🛠️ Checkout repository
-        uses: actions/checkout@f548e57e544e1ff5a4c46bf1e1b8685f8e4a348a
-
-      - name: 🟢 Set up Node.js
-        uses: actions/setup-node@v4
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
         with:
-          node-version: '22.18'
-          cache: 'npm'
-
-      - name: 📦 Install dependencies
-        run: npm ci --legacy-peer-deps
-
-      - name: 🏗️ Build
-        run: npm run build
-
-      - name: 🚀 Deploy to Vercel
-        if: ${{ secrets.VERCEL_TOKEN != '' && secrets.VERCEL_ORG_ID != '' && secrets.VERCEL_PROJECT_ID != '' }}
-        uses: amondnet/vercel-action@v20
+          node-version: 24
+          package-manager-cache: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
         with:
-          vercel-token: ${{ secrets.VERCEL_TOKEN }}
-          vercel-organization-id: ${{ secrets.VERCEL_ORG_ID }}
-          vercel-project-id: ${{ secrets.VERCEL_PROJECT_ID }}
-          working-dir: apps/web
-          build-command: npm run build
-          github-token: ${{ secrets.GITHUB_TOKEN }}
-          alias: main
+          name: dashboard
+          path: .vercel/output/static
+      - run: |
+          echo '{"version":3}' > .vercel/output/config.json
+          npm install --prefix "$RUNNER_TEMP/cli" --ignore-scripts vercel@69.8.0
+      - name: Deploy verified dashboard
+        env:
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+          VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
+          VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
+        run: |
+          test -n "$VERCEL_TOKEN" && test -n "$VERCEL_ORG_ID" && test -n "$VERCEL_PROJECT_ID" || exit 1
+          "$RUNNER_TEMP/cli/node_modules/.bin/vercel" deploy --prebuilt --prod --yes --token "$VERCEL_TOKEN"

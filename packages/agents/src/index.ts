@@ -1,8 +1,10 @@
+import { generateScanReport } from "@nightguard/security"
+import { proposeLockUpdate, verifyPatch } from "./adapters.js"
 // packages/agents/src/index.ts
 // Core agent definitions and base classes for NightGuard's multi-agent architecture
 
-type Step = {name:string, schema:z.ZodType}
-type Checkpoints = {write(record:Record<string,unknown>):Promise<void>}
+type Step = { name: string; schema: z.ZodType }
+type Checkpoints = { write(record: Record<string, unknown>): Promise<void> }
 import { z } from "zod"
 
 // ---------------------------------------------------------------------------
@@ -11,7 +13,10 @@ import { z } from "zod"
 
 export const runIdSchema = z.string().uuid()
 export const attemptIdSchema = z.string().uuid()
-export const commitShaSchema = z.string().length(40).regex(/^[0-9a-f]+$/)
+export const commitShaSchema = z
+  .string()
+  .length(40)
+  .regex(/^[0-9a-f]+$/)
 
 // ---------------------------------------------------------------------------
 // Central state machine for NightGuard workflow
@@ -191,26 +196,32 @@ export abstract class BaseAgent {
     this.taskId = taskId
     this.attemptId = attemptId
     this.workflow = workflow
-    this.metadata = {runId,taskId,attemptId,workflow,timestamp:new Date().toISOString()}
+    this.metadata = {
+      runId,
+      taskId,
+      attemptId,
+      workflow,
+      timestamp: new Date().toISOString(),
+    }
     this.memory = memory
 
     // Persistent checkpoint on initialization
-
   }
 
-  protected abstract defineStep(): Promise<Step>
+  protected abstract defineStep(): Step
 
-  protected abstract executeStep(
-    input: unknown,
-  ): Promise<any>
+  protected abstract executeStep(input: unknown): Promise<unknown>
 
-  protected async persistCheckpoint(record: Record<string,unknown>): Promise<void> {
+  protected async persistCheckpoint(
+    record: Record<string, unknown>,
+  ): Promise<void> {
     await this.memory.write({
       runId: this.runId,
       taskId: this.taskId,
       attemptId: this.attemptId,
       workflow: this.workflow,
-      ...record, metadata: {
+      ...record,
+      metadata: {
         runId: this.runId,
         taskId: this.taskId,
         attemptId: this.attemptId,
@@ -220,9 +231,9 @@ export abstract class BaseAgent {
     })
   }
 
-  public async run(payload:unknown): Promise<void> {
+  public async run(payload: unknown): Promise<unknown> {
     try {
-      const step = await this.defineStep()
+      const step = this.defineStep()
       const input = step.schema.parse(payload)
       const result = await this.executeStep(input)
       await this.memory.write({
@@ -232,13 +243,14 @@ export abstract class BaseAgent {
         workflow: this.workflow,
         result,
       })
+      return result
     } catch (error) {
-      await this.handleError(error)
+      await this.handleError()
       throw error
     }
   }
 
-  protected abstract handleError(error: any): Promise<void>
+  protected abstract handleError(): Promise<void>
 }
 
 // ---------------------------------------------------------------------------
@@ -246,7 +258,7 @@ export abstract class BaseAgent {
 // ---------------------------------------------------------------------------
 
 export class ScoutAgent extends BaseAgent {
-  protected async defineStep(): Promise<Step> {
+  protected defineStep(): Step {
     return {
       name: "scout",
       schema: z.object({
@@ -263,35 +275,48 @@ export class ScoutAgent extends BaseAgent {
   }
 
   protected async executeStep(input: {
-    repositories: { owner: string; name: string; allowlist?: string }[]
+    repositories: { owner: string; name: string; allowlist?: string[] }[]
     scanDepth: "light" | "medium" | "deep"
   }): Promise<ScoutFindings[]> {
-    const findings: ScoutFindings[] = []
-
-    for (const repo of input.repositories) {
-      // Run npm audit on the repository
-      const npmFindings = await this.runNpmAudit(repo.owner, repo.name)
-      findings.push(...npmFindings)
-
-      // Retrieve SonarQube findings if configured
-      const sonarqubeFindings = await this.runSonarQubeScan(repo.owner, repo.name)
-      findings.push(...sonarqubeFindings)
-    }
-
-    // Deduplicate repeated advisories
-    const deduplicated = this.deduplicateFindings(findings)
-
-    return deduplicated
-  }
-
-  private async runNpmAudit(owner: string, name: string): Promise<ScoutFindings[]> {
-    // Run npm audit and parse results
-    throw new Error("Adapter unavailable")
-  }
-
-  private async runSonarQubeScan(owner: string, name: string): Promise<ScoutFindings[]> {
-    // Run SonarQube analysis and parse results
-    throw new Error("Adapter unavailable")
+    const [repo] = input.repositories
+    if (
+      !repo ||
+      input.repositories.length !== 1 ||
+      repo.owner + "/" + repo.name !== process.env.GITHUB_REPOSITORY
+    )
+      throw Error("Only the configured checkout is supported")
+    const report = await generateScanReport(
+      ".",
+      process.env.SONAR_TOKEN ?? "",
+      process.env.SONAR_PROJECT_KEY ?? "",
+    )
+    const findings: ScoutFindings[] = report.npmFindings.map((f) => ({
+      ...f,
+      source: "npm-audit",
+      severity: f.severity === "info" ? "low" : f.severity,
+      cve: f.cve ?? "",
+    }))
+    for (const issue of report.sonarqubeIssues)
+      findings.push({
+        id: issue.id,
+        advisoryId: issue.rule,
+        severity:
+          issue.severity === "major"
+            ? "high"
+            : ["critical", "blocker"].includes(issue.severity)
+              ? "critical"
+              : "low",
+        packageName: issue.component,
+        installedVersion: "unknown",
+        fixedVersion: null,
+        ecosystem: "npm",
+        source: "sonarqube",
+        title: issue.rule,
+        description: issue.text,
+        url:
+          "https://sonarcloud.io/issues?issues=" + encodeURIComponent(issue.id),
+      })
+    return this.deduplicateFindings(findings)
   }
 
   private deduplicateFindings(findings: ScoutFindings[]): ScoutFindings[] {
@@ -304,7 +329,7 @@ export class ScoutAgent extends BaseAgent {
     })
   }
 
-  protected async handleError(error: any): Promise<void> {
+  protected async handleError(): Promise<void> {
     await this.persistCheckpoint({
       ...this.metadata,
       workflow: "FAILED",
@@ -318,13 +343,13 @@ export class ScoutAgent extends BaseAgent {
 // ---------------------------------------------------------------------------
 
 export class RemediatorAgent extends BaseAgent {
-  protected async defineStep(): Promise<Step> {
+  protected defineStep(): Step {
     return {
       name: "remediator",
       schema: z.object({
         plan: remediationPlanSchema,
         tirionConfig: z.object({
-          timeoutMs: z.number().default(300000),
+          timeoutMs: z.number().int().positive().max(300000).default(300000),
           worktree: z.string(),
           allowNetwork: z.array(z.string()).default([]),
         }),
@@ -334,55 +359,33 @@ export class RemediatorAgent extends BaseAgent {
 
   protected async executeStep(input: {
     plan: z.infer<typeof remediationPlanSchema>
-    tirionConfig: {timeoutMs:number,worktree:string,allowNetwork:string[]}
+    tirionConfig: {
+      timeoutMs: number
+      worktree: string
+      allowNetwork: string[]
+    }
   }): Promise<{ diff: string; commitSha: string }> {
-    // Create isolated worktree
-    await this.createWorktree(input.plan.branchName)
-
-    // Invoke Tirion in headless mode
-    const tirionResult = await this.invokeTirion(input.plan.tirionPrompt, {
-      timeoutMs: input.tirionConfig.timeoutMs,
-      worktree: input.tirionConfig.worktree,
-    })
-
-    // Parse the Git diff from Tirion's output
-    const diff = this.parseTirionDiff(tirionResult.stdout)
-    const commitSha = this.extractCommitSha(tirionResult.stdout)
-
-    // Persist the diff and commit
+    const { plan, tirionConfig } = input
+    if (
+      tirionConfig.allowNetwork.length ||
+      plan.allowlistFiles.length !== 1 ||
+      plan.allowlistFiles[0] !== "package-lock.json" ||
+      plan.finding.source !== "npm-audit"
+    )
+      throw Error("Unsupported remediation scope")
+    const result = await proposeLockUpdate(
+      plan.finding.packageName,
+      plan.targetVersion,
+      tirionConfig.timeoutMs,
+    )
     await this.persistCheckpoint({
-      ...this.metadata,
       workflow: "PATCH_GENERATED",
+      commitSha: result.commitSha,
     })
-
-    return { diff, commitSha }
+    return result
   }
 
-  private async createWorktree(branchName: string): Promise<void> {
-    // Create an isolated Git worktree for the remediation
-    // Implementation would use `git worktree add`
-  }
-
-  private async invokeTirion(
-    prompt: string,
-    config: { timeoutMs: number; worktree: string },
-  ): Promise<{ stdout: string; stderr: string; exitCode: number }> {
-    // Invoke Tirion CLI in headless mode
-    // Implementation would use `tirion --headless ...`
-    throw new Error("Adapter unavailable")
-  }
-
-  private parseTirionDiff(stdout: string): string {
-    // Parse the Git diff from Tirion's structured output
-    return stdout
-  }
-
-  private extractCommitSha(stdout: string): string {
-    // Extract commit SHA from Tirion output
-    return ""
-  }
-
-  protected async handleError(error: any): Promise<void> {
+  protected async handleError(): Promise<void> {
     await this.persistCheckpoint({
       ...this.metadata,
       workflow: "RETRY_PENDING",
@@ -396,7 +399,7 @@ export class RemediatorAgent extends BaseAgent {
 // ---------------------------------------------------------------------------
 
 export class GatekeeperAgent extends BaseAgent {
-  protected async defineStep(): Promise<Step> {
+  protected defineStep(): Step {
     return {
       name: "gatekeeper",
       schema: z.object({
@@ -412,74 +415,14 @@ export class GatekeeperAgent extends BaseAgent {
     commitSha: string
     runValidation: boolean
   }): Promise<{ valid: boolean; issues?: string[] }> {
-    const issues: string[] = []
-
-    // Run package installation under safe isolation
-    const installResult = await this.runSafeInstall(input.commitSha)
-    if (!installResult.success) {
-      issues.push("Package installation failed")
-    }
-
-    // Re-run vulnerability scanner
-    const scanResult = await this.runScanner(input.commitSha)
-    if (scanResult.hasNewFindings) {
-      issues.push("New vulnerabilities introduced")
-    }
-
-    // Run lint, build, type checking and tests
-    const validation = await this.runValidationSuite(input.commitSha)
-    if (!validation.allPassed) {
-      issues.push(...validation.failedSteps)
-    }
-
-    // Inspect changed files against allowlist
-    const allowlistViolation = this.checkAllowlist(input.diff)
-    if (allowlistViolation) {
-      issues.push("Changed files outside allowlist")
-    }
-
-    // Retrieve authentic SonarQube analysis results
-    const sonarResult = await this.checkSonarQube(input.commitSha)
-    if (sonarResult.hasRegressions) {
-      issues.push("SonarQube regressions detected")
-    }
-
-    const valid = issues.length === 0
-
+    const result = await verifyPatch(input.commitSha, input.diff)
     await this.persistCheckpoint({
-      ...this.metadata,
-      workflow: valid ? "VERIFIED" : "BLOCKED",
+      workflow: result.valid ? "VERIFIED" : "BLOCKED",
     })
-
-    return { valid, issues }
+    return result
   }
 
-  private async runSafeInstall(commitSha: string): Promise<{ success: boolean }> {
-    // Run npm install under safe isolation
-    throw new Error("Adapter unavailable")
-  }
-
-  private async runScanner(commitSha: string): Promise<{ hasNewFindings: boolean }> {
-    // Re-run vulnerability scanner
-    throw new Error("Adapter unavailable")
-  }
-
-  private async runValidationSuite(commitSha: string): Promise<{ allPassed: boolean; failedSteps: string[] }> {
-    // Run lint, build, type checking and tests
-    throw new Error("Adapter unavailable")
-  }
-
-  private checkAllowlist(diff: string): boolean {
-    // Inspect changed files against allowlist
-    return false
-  }
-
-  private async checkSonarQube(commitSha: string): Promise<{ hasRegressions: boolean }> {
-    // Check SonarQube analysis
-    throw new Error("Adapter unavailable")
-  }
-
-  protected async handleError(error: any): Promise<void> {
+  protected async handleError(): Promise<void> {
     await this.persistCheckpoint({
       ...this.metadata,
       workflow: "BLOCKED",
@@ -489,3 +432,4 @@ export class GatekeeperAgent extends BaseAgent {
 }
 
 // Export types and schemas for use across the monorepo
+export { verifyPatch, proposeLockUpdate } from "./adapters.js"

@@ -1,8 +1,9 @@
-const omega = require('@future-agi/omega-core')
-const keys = Object.keys(omega)
-const targets = ['defineWorkflow', 'TaggedSchema', 'Schema', 'WorkflowPersistence', 'createClient', 'createMemory']
-targets.forEach((t) => {
-  if (keys.includes(t)) console.log('YES', t)
-  else console.log('NO', t)
-})
-console.log('total exports:', keys.length)
+import("@future-agi/omega-sdk")
+  .then(({ runAgent }) => {
+    if (typeof runAgent !== "function") throw Error("Missing Omega runAgent")
+    console.log("Omega SDK exports runAgent")
+  })
+  .catch(() => {
+    console.error("Omega SDK check failed")
+    process.exitCode = 1
+  })

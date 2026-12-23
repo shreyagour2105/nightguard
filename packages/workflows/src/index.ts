@@ -1,15 +1,41 @@
 // packages/workflows/src/index.ts
 // Durable workflow engine and state machine for NightGuard's crash-safe agent execution
 
-import type {NightGuardContext} from "./workflow.js"
-type Context=NightGuardContext & {memory:{write(value:unknown):Promise<void>}}
-type Event=Pick<WorkflowTransition,"phase"|"triggeredBy">
-type State={entry?:(ctx:Context)=>Promise<void>,on?:Record<string,{target:WorkflowState,cond?:(ctx:Context,event:Event)=>Promise<boolean>}>,type?:string}
-type Definition={id:string,version:string,initialState:WorkflowState,states:Partial<Record<WorkflowState,State>>,
-transition:(ctx:Context,event:Event,from:WorkflowState,to:WorkflowState)=>Promise<boolean>,
-checkpoints:{onEnter:(ctx:Context,state:WorkflowState)=>Promise<void>}}
+import type { NightGuardContext } from "./workflow.js"
+type Context = NightGuardContext & {
+  memory: { write(value: unknown): Promise<void> }
+}
+type Event = Pick<WorkflowTransition, "phase" | "triggeredBy">
+type State = {
+  exit?: (ctx: Context) => Promise<void>
+  entry?: (ctx: Context) => Promise<void>
+  on?: Record<
+    string,
+    { target: WorkflowState; cond?: (ctx: Context, event: Event) => boolean }
+  >
+  type?: string
+}
+type Definition = {
+  id: string
+  version: string
+  initialState: WorkflowState
+  states: Partial<Record<WorkflowState, State>>
+  transition: (
+    ctx: Context,
+    event: Event,
+    from: WorkflowState,
+    to: WorkflowState,
+  ) => Promise<boolean>
+  checkpoints: {
+    onEnter: (ctx: Context, state: WorkflowState) => Promise<void>
+  }
+}
 import { z } from "zod"
-import { WorkflowState, BaseRunMetadata, baseRunMetadataSchema } from "@nightguard/agents"
+import {
+  WorkflowState,
+  BaseRunMetadata,
+  baseRunMetadataSchema,
+} from "@nightguard/agents"
 
 // ---------------------------------------------------------------------------
 // Workflow state machine definitions
@@ -37,11 +63,7 @@ export const ALL_STATES = [
   "RECOVERING",
 ] as const
 
-export type WorkflowPhase =
-  | "scout"
-  | "remediator"
-  | "gatekeeper"
-  | "report"
+export type WorkflowPhase = "scout" | "remediator" | "gatekeeper" | "report"
 
 export interface WorkflowTransition {
   from: WorkflowState
@@ -55,8 +77,8 @@ export interface WorkflowTransition {
 export const workflowTransitionSchema = z.object({
   from: z.enum(ALL_STATES),
   to: z.enum(ALL_STATES),
-  phase: z.enum(["scout","remediator","gatekeeper","report"]),
-  triggeredBy: z.enum(["scout","remediator","gatekeeper","system"]),
+  phase: z.enum(["scout", "remediator", "gatekeeper", "report"]),
+  triggeredBy: z.enum(["scout", "remediator", "gatekeeper", "system"]),
   timestamp: z.string().datetime(),
   attemptId: z.string().uuid(),
 })
@@ -69,8 +91,8 @@ export interface CheckpointRecord {
   phase: WorkflowPhase
   timestamp: string
   metadata: BaseRunMetadata
-  inputSnapshot: any
-  outputSnapshot: any
+  inputSnapshot: unknown
+  outputSnapshot: unknown
 }
 
 export const checkpointRecordSchema = z.object({
@@ -78,7 +100,7 @@ export const checkpointRecordSchema = z.object({
   taskId: z.string().uuid(),
   attemptId: z.string().uuid(),
   workflow: z.enum(ALL_STATES),
-  phase: z.enum(["scout","remediator","gatekeeper","report"]),
+  phase: z.enum(["scout", "remediator", "gatekeeper", "report"]),
   timestamp: z.string().datetime(),
   metadata: baseRunMetadataSchema,
   inputSnapshot: z.any(),
@@ -106,7 +128,7 @@ export function createNightGuardWorkflow(
         on: {
           DISCOVERING: {
             target: "DISCOVERING",
-            cond: async (context, event) => {
+            cond: (context) => {
               // Validate we have repositories configured
               return context.repositories.length > 0
             },
@@ -135,14 +157,14 @@ export function createNightGuardWorkflow(
         on: {
           TRIAGING: {
             target: "TRIAGING",
-            cond: async (context) => {
+            cond: (context) => {
               // Transition after findings are triaged
               return context.findings.length > 0
             },
           },
           ERROR: {
             target: "FAILED",
-            cond: async (context) => context.hasCriticalError,
+            cond: (context) => context.hasCriticalError,
           },
         },
       },
@@ -167,7 +189,7 @@ export function createNightGuardWorkflow(
         on: {
           PLANNED: {
             target: "PLANNED",
-            cond: async (context) => {
+            cond: (context) => {
               // Transition after remediation plan is generated
               return context.selectedFinding !== null
             },
@@ -255,7 +277,7 @@ export function createNightGuardWorkflow(
           },
           ERROR: {
             target: "RETRY_PENDING",
-            cond: async (context) => context.retryCount < context.maxRetries,
+            cond: (context) => context.retryCount < context.maxRetries,
           },
         },
       },
@@ -438,11 +460,11 @@ export function createNightGuardWorkflow(
         on: {
           DISCOVERING: {
             target: "DISCOVERING",
-            cond: async (context) => context.retryPhase === "scout",
+            cond: (context) => context.retryPhase === "scout",
           },
           TIRION_RUNNING: {
             target: "TIRION_RUNNING",
-            cond: async (context) => context.retryPhase === "remediator",
+            cond: (context) => context.retryPhase === "remediator",
           },
         },
       },
@@ -566,11 +588,11 @@ export function createNightGuardWorkflow(
         on: {
           DISCOVERING: {
             target: "DISCOVERING",
-            cond: async (context) => context.recoveryPhase === "scout",
+            cond: (context) => context.recoveryPhase === "scout",
           },
           TIRION_RUNNING: {
             target: "TIRION_RUNNING",
-            cond: async (context) => context.recoveryPhase === "remediator",
+            cond: (context) => context.recoveryPhase === "remediator",
           },
         },
       },
@@ -615,7 +637,7 @@ export function createNightGuardWorkflow(
           runId,
           taskId,
           attemptId,
-          workflow: stateName as WorkflowState,
+          workflow: stateName,
           phase: context.currentPhase,
           timestamp: new Date().toISOString(),
           metadata: {
@@ -623,9 +645,9 @@ export function createNightGuardWorkflow(
             taskId,
             attemptId,
             timestamp: new Date().toISOString(),
-            workflow: stateName as WorkflowState,
+            workflow: stateName,
           },
-          inputSnapshot: {...context,checkpoints:[],memory:undefined},
+          inputSnapshot: { ...context, checkpoints: [], memory: undefined },
           outputSnapshot: context.lastOutput,
         }
 
@@ -635,7 +657,7 @@ export function createNightGuardWorkflow(
           runId,
           taskId,
           attemptId,
-          workflow: stateName as WorkflowState,
+          workflow: stateName,
           checkpoint,
         })
       },
@@ -644,14 +666,20 @@ export function createNightGuardWorkflow(
 }
 
 export class WorkflowEngine {
-  constructor(readonly definition:Definition, readonly context:Context, public state:WorkflowState="QUEUED") {}
-  async advance(name:string,event:Event) {
-    const {states,transition,checkpoints}=this.definition
-    const edge=states[this.state]?.on?.[name]
-    if(!edge || (edge.cond && !await edge.cond(this.context,event))) throw Error("Transition denied")
+  constructor(
+    readonly definition: Definition,
+    readonly context: Context,
+    public state: WorkflowState = "QUEUED",
+  ) {}
+  async advance(name: string, event: Event) {
+    const { states, transition, checkpoints } = this.definition
+    const edge = states[this.state]?.on?.[name]
+    if (!edge || (edge.cond && !edge.cond(this.context, event)))
+      throw Error("Transition denied")
+    await states[this.state]?.exit?.(this.context)
     await states[edge.target]?.entry?.(this.context)
-    await transition(this.context,event,this.state,edge.target)
-    await checkpoints.onEnter(this.context,edge.target)
-    this.state=edge.target
+    await transition(this.context, event, this.state, edge.target)
+    await checkpoints.onEnter(this.context, edge.target)
+    this.state = edge.target
   }
 }
