@@ -1,5 +1,54 @@
 <!doctype html>
 <html lang="en">
-<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>NightGuard</title></head>
-<body><div id="root"></div><script type="module" src="/src/main.tsx"></script></body>
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="referrer" content="no-referrer">
+  <meta name="theme-color" content="#202521">
+  <meta name="description" content="NightGuard — a security operations console for autonomous repository maintenance.">
+  <title>NightGuard — Security operations</title>
+  <link rel="stylesheet" href="./dashboard.css">
+  <script defer src="./dashboard.js"></script>
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+  <div class="shell">
+    <aside class="sidebar" id="sidebar">
+      <a class="brand" href="#overview"><span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i></span><span>nightguard<span class="brand-point">.</span><small>SECURITY OPERATIONS</small></span></a>
+      <div class="workspace"><span class="workspace-mark">NG</span><span><strong>NightGuard</strong><small>Repository workspace</small></span><span class="workspace-chevron">⌄</span></div>
+      <nav aria-label="Main navigation">
+        <div class="nav-label">WORKSPACE</div>
+        <a href="#overview" class="nav-item" data-page="overview"><span class="nav-glyph">▦</span> Overview</a>
+        <a href="#runs" class="nav-item" data-page="runs"><span class="nav-glyph">≋</span> Shift activity</a>
+        <a href="#findings" class="nav-item" data-page="findings"><span class="nav-glyph">◇</span> Findings <span class="nav-count" id="nav-findings">—</span></a>
+        <a href="#remediations" class="nav-item" data-page="remediations"><span class="nav-glyph">↗</span> Remediations</a>
+        <a href="#evidence" class="nav-item" data-page="evidence"><span class="nav-glyph">☷</span> Evidence</a>
+        <div class="nav-label separate">PREFERENCES</div>
+        <a href="#report" class="nav-item" data-page="report"><span class="nav-glyph">▤</span> Morning report</a>
+        <a href="#settings" class="nav-item" data-page="settings"><span class="nav-glyph">⚙</span> Settings &amp; setup</a>
+      </nav>
+      <div class="sidebar-bottom">
+        <div class="worker-state"><span class="status-dot" id="side-dot"></span><div><strong id="side-status">Worker not connected</strong><small id="side-subtitle">Import a run to inspect it</small></div></div>
+        <a class="repo-link" href="https://github.com/shreyagour2105/nightguard" target="_blank" rel="noopener noreferrer"><span>⌘</span> View repository <span class="out">↗</span></a>
+        <div class="sidebar-footer">Night Shift <span>2026</span></div>
+      </div>
+    </aside>
+    <section class="workspace-main">
+      <header class="topbar">
+        <div class="breadcrumb"><button class="mobile-menu" id="menu-btn" aria-label="Toggle navigation" aria-expanded="false">☰</button><span class="crumb-root">Workspace</span><span class="slash">/</span><strong id="crumb">Overview</strong></div>
+        <div class="top-actions"><span class="data-status"><span class="status-dot" id="top-dot"></span><span id="top-status">No run loaded</span></span><button class="button compact" id="import-btn"><span class="button-symbol">↑</span> Import run</button></div>
+      </header>
+      <main id="main" tabindex="-1">
+        <div class="main-width">
+          <div id="page-heading"></div>
+          <div id="notification" role="status" aria-live="polite" hidden></div>
+          <div id="content"></div>
+          <footer class="main-footer"><span>NightGuard · Security maintenance</span><span>Powered by Omega &amp; Tirion <span class="tiny-dot"></span> <a href="#settings">Data &amp; privacy</a></span></footer>
+        </div>
+      </main>
+    </section>
+  </div>
+  <input type="file" id="run-file" accept=".json,.jsonl,application/json,application/x-ndjson,text/plain" hidden multiple>
+  <dialog id="detail-dialog"><div class="dialog-head"><div><p class="eyebrow">RUN INSPECTOR</p><h2 id="dialog-title">Details</h2></div><button class="icon-button" id="dialog-close" aria-label="Close details">×</button></div><div id="dialog-content"></div></dialog>
+</body>
 </html>
