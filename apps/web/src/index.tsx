@@ -249,7 +249,7 @@ export function NightGuardDashboard({ initialRunId }: NightGuardDashboardProps =
 
   // Get state badge class
   const getStateBadgeClass = useCallback((state: ShiftStatus) => {
-    const { bg } = stateColors[state] || { bg: "#6B7280" }
+    const bg = stateColors[state]?.bg || "#6B7280"
     // Map bg color to bootstrap class
     const bgMap: Record<string, string> = {
       "#6B7280": "secondary",
@@ -398,7 +398,7 @@ export function NightGuardDashboard({ initialRunId }: NightGuardDashboardProps =
         <Card.Header>Evidence Chain</Card.Header>
         <Card.Body>
           {evidenceLinks.map((link: EvidenceLink, idx: number) => (
-            <Card.Key idx={key}>
+            <div key={idx}>
               <Card.Title>{link.description}</Card.Title>
               <Card.Text>
                 <small>
@@ -407,9 +407,9 @@ export function NightGuardDashboard({ initialRunId }: NightGuardDashboardProps =
                   <strong>Timestamp:</strong> {link.timestamp}
                 </small>
               </Card.Text>
-            </Card.Body>
+            </div>
           ))}
-        </Card>
+        </Card.Body>
       </Card>
     )
   }, [evidenceLinks])

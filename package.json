@@ -11,23 +11,35 @@
   "scripts": {
     "test": "vitest run",
     "typecheck": "tsc --noEmit",
-    "lint": "eslint . --ext .ts,.tsx --ignore-pattern node_modules --ignore-pattern dist --ignore-pattern '*.json' || true",
-    "build": "tsc --build",
-    "dev": "vite"
+    "lint": "eslint .",
+    "build": "tsc && npm run build -w @nightguard/web",
+    "dev": "npm run dev -w @nightguard/web",
+    "start": "node dist/apps/api/src/index.js",
+    "worker": "node scripts/worker.mjs"
   },
   "devDependencies": {
-    "@eslint/js": "^10.0.1",
-    "@types/node": "^22.7.0",
+    "@eslint/js": "^9.39.0",
+    "@types/express": "^5.0.6",
+    "@types/node": "^22.20.8",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19",
+    "@vitejs/plugin-react": "^6",
     "eslint": "^9.39.5",
     "eslint-config-prettier": "^10.2.0",
+    "express": "^5.3.0",
+    "globals": "^17",
+    "socket.io": "^4.8.4",
     "typescript": "^5.6.2",
-    "vitest": "^2.1.4"
+    "typescript-eslint": "^8",
+    "vite": "^8.4.5",
+    "vitest": "^4"
   },
   "dependencies": {
     "@future-agi/omega-core": "^1.9.0",
     "@future-agi/omega-memory": "^1.0.0",
     "@future-agi/omega-sdk": "^1.9.0",
     "axios": "^1.7.7",
-    "zod": "^3.23.8"
-  }
+    "zod": "^4.6.7"
+  },
+  "type": "module"
 }

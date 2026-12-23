@@ -1,15 +1,15 @@
 {
   // Visit https://aka.ms/tsconfig to read more about this file
-  "compilerOptions": {
+  "include":["apps/**/*.ts","apps/**/*.tsx","packages/**/*.ts","vitest.config.ts"], "exclude":["**/dist","**/node_modules"], "compilerOptions": {
     // File Layout
-    "rootDir": "./src",
+    "rootDir": "./",
     "outDir": "./dist",
 
     // Environment Settings
     // See also https://aka.ms/tsconfig/module
-    "module": "commonjs",
+    "module": "ESNext", "moduleResolution":"Bundler", "paths":{"@nightguard/*":["./packages/*/src/index.ts"]},
     "target": "es2022",
-    "types": [],
+    "types": ["node","vite/client"],
     // For nodejs:
     // "lib": ["esnext"],
     // "types": ["node"],
@@ -35,7 +35,7 @@
     // Recommended Options
     "strict": true,
     "jsx": "react-jsx",
-    "verbatimModuleSyntax": true,
+    "verbatimModuleSyntax": false,
     "isolatedModules": true,
     "noUncheckedSideEffectImports": true,
     "moduleDetection": "force",
