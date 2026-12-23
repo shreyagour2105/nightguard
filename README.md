@@ -48,3 +48,17 @@ The following original design documents describe goals. Use the operations guide
 - [Omega](docs/omega-integration.md)
 - [Evidence requirements](docs/judging-evidence.md)
 - [MIT license](LICENSE)
+
+## Live evidence dashboard
+
+Open [NightGuard](https://nightguard-theta.vercel.app). The hosted console is read-only: it reads the public main revision, commit-specific SonarQube and GitHub Actions results, OSV advisory matches for the lockfile, and redacted worker checkpoints from the `nightguard-evidence` branch. A zero count means the latest scan returned no findings; compare it with the initial audit instead of treating it as proof of an autonomous fix. The hosted site cannot start or stop a local worker.
+
+The published December 23 overnight shift was started with the earlier audit/triage worker. Its recorded runtime and model-response events do not establish that the newer three-role implementation completed that same shift. The full local run log, a real restart experiment, and Tirion coding evidence must be assessed separately. Never commit API keys, private model output, or the SQLite database.
+
+To inspect an existing macOS shift without stopping it:
+
+```sh
+cd ~/Projects/nightguard
+tail -n 5 runs/production.log
+tail -n 5 runs/dashboard-sync.log
+```
