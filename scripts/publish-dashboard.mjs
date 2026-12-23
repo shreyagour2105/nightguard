@@ -55,7 +55,13 @@ export function readSnapshot(file="runs/shifts.sqlite"){
   }finally{db.close();}
 }
 function callGh(args,input){
-  const result=spawnSync("gh",args,{input,encoding:"utf8",timeout:30000,maxBuffer:2_000_000});
+  const result=spawnSync("/opt/homebrew/bin/gh",args,{
+    input,
+    encoding:"utf8",
+    timeout:30000,
+    maxBuffer:2_000_000,
+    env:{...process.env,PATH:"/usr/bin:/bin:/usr/sbin:/sbin"}
+  });
   return result;
 }
 function publish(snapshot){
