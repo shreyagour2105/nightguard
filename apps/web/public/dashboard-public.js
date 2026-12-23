@@ -18,6 +18,8 @@ if (!local) {
   const allowedGH=(url)=>typeof url==="string"&&url.startsWith(rootRepo+"/")?url:rootRepo;
   const sourceLink=(url)=>'<a class="text-link" href="'+html(url)+'" target="_blank" rel="noopener noreferrer">Open source ↗</a>';
   const verifiedGate=()=>headVerified&&repoSnapshot.gate?.status==="success"&&isSha(repoSnapshot.sha)&&repoSnapshot.gate.sha===repoSnapshot.sha;
+  const isQualifiedShift=r=>r?.smoke===false&&r.phase==="complete"&&r.active>=21600000&&r.events.some(e=>e.kind==="complete");
+  const preferredShift=runs=>runs.find(isQualifiedShift)||runs.find(r=>r.smoke===false)||runs[0];
   const activeRun=()=>data?.type==="worker"&&data.smoke===false;
   const currentRun=()=>activeRun()&&data.source==="Published worker evidence";
   const workerFresh=()=>publishedRaw&&Date.now()-Date.parse(publishedRaw.publishedAt)<300000;
@@ -38,7 +40,7 @@ if (!local) {
       else if(run.events.some(e=>e.kind==="incomplete"))run.status="Incomplete";
       else run.status="Checkpoint recorded";
     }
-    const chosen=built.find(r=>r.id===selectedRunId)||built.find(r=>r.smoke===false)||built[0];
+    const chosen=built.find(r=>r.id===selectedRunId)||preferredShift(built);
     if(!data||data.source==="Published worker evidence"){
       data=chosen;runFiles=built;
     }
@@ -91,7 +93,7 @@ if (!local) {
     publicError="";
     let metaOK=false;
     try{
-      const workerTask=safeJson(workerUrl+"?t="+Math.floor(Date.now()/60000)).then(payload=>{applyPublished(payload);renderHosted();}).catch(()=>{});
+      const workerTask=safeJson(workerUrl+"?t="+Date.now()).then(payload=>{applyPublished(payload);renderHosted();}).catch(()=>{});
       const metaTask=safeJson("/api/dashboard?view=checks").then(endpoint=>{
         if(endpoint?.version===1&&isSha(endpoint.sha)){
           mergeSnapshot(endpoint);metaOK=true;workspaceSource="Live repository sources";renderHosted();
@@ -135,8 +137,8 @@ if (!local) {
     return panel("Dependency risk over time",audits.length+" recorded audit observations",'<div class="panel-body"><div class="trend-summary"><div><small>First audit</small><strong>'+html(first.counts.total)+'</strong><span>'+html(date(first.at))+'</span></div><span class="trend-arrow">→</span><div><small>Latest audit</small><strong class="'+(latest.counts.total?"":"positive-text")+'">'+html(latest.counts.total)+'</strong><span>'+html(date(latest.at))+'</span></div><div class="trend-coverage"><small>Independent OSV coverage</small><strong>'+html(repoSnapshot.scan?repoSnapshot.scan.packagesChecked+" / "+repoSnapshot.scan.totalPackages:"—")+'</strong><span>Unique locked package versions</span></div></div><div class="trend-chart" aria-label="'+html("First audit "+first.counts.total+", latest audit "+latest.counts.total+", "+audits.length+" observations")+'" role="img">'+bars+'</div><div class="trend-axis"><span>'+html(date(first.at))+'</span><span>'+html(date(latest.at))+'</span></div><div class="initial-severities">'+severityOrder.map(s=>'<span class="severity-tag '+s+'">'+html(s)+' '+html(fmt(num(first.counts[s==="medium"?"moderate":s]??first.counts[s])))+'</span>').join("")+'</div><p class="muted">Counts are observations, not verified fixes. The publisher does not expose private advisory identities or proof linking the reduction to an agent.</p><details class="audit-details"><summary>Inspect recorded audit observations</summary>'+eventTable(audits)+'</details></div>','<a class="text-link" href="#findings">Findings ↗</a>');
   }
   function readinessItems(){
-    const production=runFiles.find(r=>r.smoke===false);
-    const complete=production?.status==="Completed"&&production.active>=21600000;
+    const production=preferredShift(runFiles.filter(r=>r.smoke===false));
+    const complete=isQualifiedShift(production);
     const recovered=arr(production?.events).some(e=>e.kind==="recovered");
     const proposals=arr(production?.events).some(e=>e.kind==="proposal");
     const roles=new Set(arr(production?.events).filter(e=>e.kind==="inference").map(e=>e.role));
@@ -257,6 +259,7 @@ if (!local) {
   const oldImport=$("import-btn");
   const refreshButton=oldImport.cloneNode(true);oldImport.replaceWith(refreshButton);
   refreshButton.addEventListener("click",()=>void refreshWorkspace());
+  if(repoSnapshot.published)applyPublished(repoSnapshot.published);
   renderHosted();
   void refreshWorkspace();
   setInterval(()=>{if(!document.hidden)void refreshWorkspace();},120000);
