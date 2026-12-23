@@ -50,7 +50,8 @@
       </main>
     </section>
   </div>
-  <input type="file" id="run-file" accept=".json,.jsonl,application/json,application/x-ndjson,text/plain" hidden multiple>
+  <label for="run-file" hidden>Import worker evidence files</label>
+  <input type="file" id="run-file" aria-label="Import worker evidence files" accept=".json,.jsonl,application/json,application/x-ndjson,text/plain" hidden multiple>
   <dialog id="detail-dialog"><div class="dialog-head"><div><p class="eyebrow">RUN INSPECTOR</p><h2 id="dialog-title">Details</h2></div><button class="icon-button" id="dialog-close" aria-label="Close details">×</button></div><div id="dialog-content"></div></dialog>
 </body>
 </html>
