@@ -1,10 +1,15 @@
 // packages/workflows/src/index.ts
 // Durable workflow engine and state machine for NightGuard's crash-safe agent execution
 
-import { defineWorkflow, Schema, TaggedSchema, WorkflowPersistence } from "@future-agi/omega-core"
-import { createClient, createMemory } from "@future-agi/omega-sdk"
+import type {NightGuardContext} from "./workflow.js"
+type Context=NightGuardContext & {memory:{write(value:unknown):Promise<void>}}
+type Event=Pick<WorkflowTransition,"phase"|"triggeredBy">
+type State={entry?:(ctx:Context)=>Promise<void>,on?:Record<string,{target:WorkflowState,cond?:(ctx:Context,event:Event)=>Promise<boolean>}>,type?:string}
+type Definition={id:string,version:string,initialState:WorkflowState,states:Partial<Record<WorkflowState,State>>,
+transition:(ctx:Context,event:Event,from:WorkflowState,to:WorkflowState)=>Promise<boolean>,
+checkpoints:{onEnter:(ctx:Context,state:WorkflowState)=>Promise<void>}}
 import { z } from "zod"
-import { WorkflowState, BaseRunMetadata, scoutFindingsSchema, remediationPlanSchema } from "@nightguard/agents"
+import { WorkflowState, BaseRunMetadata, baseRunMetadataSchema } from "@nightguard/agents"
 
 // ---------------------------------------------------------------------------
 // Workflow state machine definitions
@@ -48,10 +53,10 @@ export interface WorkflowTransition {
 }
 
 export const workflowTransitionSchema = z.object({
-  from: z.nativeType(() => String),
-  to: z.nativeType(() => String),
-  phase: z.nativeType(() => String),
-  triggeredBy: z.nativeType(() => String),
+  from: z.enum(ALL_STATES),
+  to: z.enum(ALL_STATES),
+  phase: z.enum(["scout","remediator","gatekeeper","report"]),
+  triggeredBy: z.enum(["scout","remediator","gatekeeper","system"]),
   timestamp: z.string().datetime(),
   attemptId: z.string().uuid(),
 })
@@ -72,10 +77,10 @@ export const checkpointRecordSchema = z.object({
   runId: z.string().uuid(),
   taskId: z.string().uuid(),
   attemptId: z.string().uuid(),
-  workflow: z.nativeType(() => String),
-  phase: z.nativeType(() => String),
+  workflow: z.enum(ALL_STATES),
+  phase: z.enum(["scout","remediator","gatekeeper","report"]),
   timestamp: z.string().datetime(),
-  metadata: BaseRunMetadata,
+  metadata: baseRunMetadataSchema,
   inputSnapshot: z.any(),
   outputSnapshot: z.any(),
 })
@@ -88,14 +93,8 @@ export function createNightGuardWorkflow(
   runId: string,
   taskId: string,
   attemptId: string,
-): TaggedSchema<{
-  initialState: WorkflowState
-  currentState: WorkflowState
-  transitions: WorkflowTransition[]
-  checkpoints: CheckpointRecord[]
-  phases: Record<WorkflowPhase, TaggedSchema<any>>
-}> {
-  return defineWorkflow({
+): Definition {
+  return {
     id: `nightguard-${runId}`,
     version: "0.1.0",
 
@@ -626,7 +625,7 @@ export function createNightGuardWorkflow(
             timestamp: new Date().toISOString(),
             workflow: stateName as WorkflowState,
           },
-          inputSnapshot: context,
+          inputSnapshot: {...context,checkpoints:[],memory:undefined},
           outputSnapshot: context.lastOutput,
         }
 
@@ -641,114 +640,18 @@ export function createNightGuardWorkflow(
         })
       },
     },
-  })
+  }
 }
 
-// ---------------------------------------------------------------------------
-// Workflow execution engine
-// ---------------------------------------------------------------------------
-
 export class WorkflowEngine {
-  private readonly omega: ReturnType<typeof createClient>
-  private readonly memory: ReturnType<typeof createMemory>
-  private readonly workflow: ReturnType<typeof defineWorkflow>
-  private readonly runId: string
-  private readonly taskId: string
-  private readonly attemptId: string
-
-  constructor(
-    omega: ReturnType<typeof createClient>,
-    memory: ReturnType<typeof createMemory>,
-    workflow: ReturnType<typeof defineWorkflow>,
-    runId: string,
-    taskId: string,
-    attemptId: string,
-  ) {
-    this.omega = omega
-    this.memory = memory
-    this.workflow = workflow
-    this.runId = runId
-    this.taskId = taskId
-    this.attemptId = attemptId
-  }
-
-  async start(): Promise<void> {
-    // Persist initial checkpoint
-    await this.persistCheckpoint("QUEUED")
-
-    // Read initial state from memory
-    const initialState = await this.memory.read({
-      runId: this.runId,
-      taskId: this.taskId,
-      attemptId: this.attemptId,
-    })
-
-    // Execute the workflow from the initial state
-    await this.workflow.execute({
-      id: `nightguard-${this.runId}`,
-      version: "0.1.0",
-
-        initialState: "QUEUED",
-
-        // Pass the initial context
-        context: {
-          runId: this.runId,
-          taskId: this.taskId,
-          attemptId: this.attemptId,
-          repositories: [],
-          findings: [] as any[],
-          selectedFinding: null,
-          maxRetries: 3,
-          retryCount: 0,
-          currentPhase: "scout",
-          lastOutput: null,
-          transitions: [],
-          checkpoints: [],
-        },
-
-        // On each state transition, update the workflow state
-        onTransition: async (from, to, event) => {
-          // Persist the transition
-          await this.persistCheckpoint(to as WorkflowState)
-        },
-
-        // On each checkpoint, persist to durable storage
-        onCheckpoint: async (checkpoint) => {
-          await this.persistCheckpoint(checkpoint.workflow as WorkflowState, checkpoint)
-        },
-      }
-    )
-  }
-
-  private async persistCheckpoint(
-    state: WorkflowState,
-    override?: Partial<CheckpointRecord>,
-  ): Promise<void> {
-    const checkpoint: CheckpointRecord = {
-      runId: this.runId,
-      taskId: this.taskId,
-      attemptId: this.attemptId,
-      workflow: state,
-      phase: "scout",
-      timestamp: new Date().toISOString(),
-      metadata: {
-        runId: this.runId,
-        taskId: this.taskId,
-        attemptId: this.attemptId,
-        timestamp: new Date().toISOString(),
-        workflow: state,
-      },
-      inputSnapshot: {},
-      outputSnapshot: {},
-      ...override,
-    }
-
-    await this.memory.write({
-      runId: this.runId,
-      taskId: this.taskId,
-      attemptId: this.attemptId,
-      workflow: state,
-      checkpoint,
-    })
+  constructor(readonly definition:Definition, readonly context:Context, public state:WorkflowState="QUEUED") {}
+  async advance(name:string,event:Event) {
+    const {states,transition,checkpoints}=this.definition
+    const edge=states[this.state]?.on?.[name]
+    if(!edge || (edge.cond && !await edge.cond(this.context,event))) throw Error("Transition denied")
+    await states[edge.target]?.entry?.(this.context)
+    await transition(this.context,event,this.state,edge.target)
+    await checkpoints.onEnter(this.context,edge.target)
+    this.state=edge.target
   }
 }

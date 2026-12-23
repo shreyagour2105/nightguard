@@ -202,7 +202,7 @@ export class SonarQubeClient {
     maintainabilityRating: string
   }> {
     const data = await this.apiRequest(
-      "measure/component_measures',
+      "measure/component_measures",
       {
         component,
         metricKeys: "coverage,bugs,vulnerabilities,code_smells,reliability_rating,security_rating,maintainability_rating",

@@ -2,7 +2,7 @@
 // Security scanning and vulnerability assessment tools for npm dependencies
 
 import { z } from "zod"
-import { execSync } from "child_process"
+import { spawnSync } from "child_process"
 import { readFile } from "fs/promises"
 import { join } from "path"
 import axios from "axios"
@@ -14,21 +14,21 @@ import axios from "axios"
 export interface NpmAuditFinding {
   id: string
   advisoryId: string
-  severity: "critical" | "high" | "medium" | "low"
+  severity: "critical" | "high" | "medium" | "low" | "info"
   packageName: string
   installedVersion: string
   fixedVersion: string | null
   title: string
   description: string
   url: string
-  cve?: string
+  cve: string|null
   ecosystem: "npm"
 }
 
 export const npmAuditFindingSchema = z.object({
   id: z.string(),
   advisoryId: z.string(),
-  severity: z.enum(["critical", "high", "medium", "low"]),
+  severity: z.enum(["critical", "high", "medium", "low","info"]),
   packageName: z.string(),
   installedVersion: z.string(),
   fixedVersion: z.string().nullable(),
@@ -89,69 +89,30 @@ export async function runNpmAudit(
   repoRoot: string,
   options: { lockfile?: "package-lock.json" | "yarn.lock" | "pnpm-lockfile" } = {}
 ): Promise<NpmAuditFinding[]> {
-  const lockfile = options.lockfile || "package-lock.json"
-
-  try {
-    // Run npm audit --json for machine-readable output
-    const output = execSync(
-      `npm audit --json --audit-level=high --scope=dev 2>&1`,
-      {
-        cwd: repoRoot,
-        stdio: ["pipe", "pipe", "pipe"],
-        timeout: 120000, // 2 minute timeout
-      }
-    )
-
-    const auditData = JSON.parse(output.toString())
-
-    const findings: NpmAuditFinding[] = []
-
-    // Parse npm audit results
-    if (auditData.advisories) {
-      for (const [advisoryId, advisory] of Object.entries(auditData.advisories)) {
-        const severity = advisory.severity?.toLowerCase() as
-          | "critical"
-          | "high"
-          | "medium"
-          | "low"
-        const pkgName = advisory.title?.match(/([a-zA-Z0-9\-\._]+)/)?.[0] || "unknown"
-        const url = advisory.url || `https://github.com/advisories/${advisoryId}`
-
-        // Try to find the affected package
-        const affects = advisory.media?. || advisory.cves || {}
-
-        findings.push({
-          id: `npm-${advisoryId}`,
-          advisoryId,
-          severity,
-          packageName: pkgName,
-          installedVersion: "unknown", // Will be filled in by lockfile parsing
-          fixedVersion: advisory.fixAvailable ? advisory.fixVersion?.replace(">= ", "") || null : null,
-          title: advisory.title || `Vulnerability ${advisoryId}`,
-          description: advisory.description || "",
-          url,
-          cve: advisory.cve ? advisory.cve[0]?.id || null : null,
-        })
-      }
-    }
-
-    // Also parse from npm audit's text output for package/version info
-    if (auditData.metadata) {
-      // Additional parsing logic here
-    }
-
-    return findings
-  } catch (error) {
-    // npm audit may return non-zero if vulnerabilities found, that's OK
-    // But if there's a real error, log it
-    console.error("npm audit failed:", error)
-    return []
-  }
+  if(options.lockfile && options.lockfile!=="package-lock.json") throw Error("npm requires package-lock.json")
+  const result=spawnSync("npm",["audit","--json"],{cwd:repoRoot,encoding:"utf8",timeout:120000,maxBuffer:16000000})
+  if(result.error || (result.status!==0 && result.status!==1)) throw Error("Audit failed")
+  const versions=await parseLockfile(repoRoot)
+  return parseAudit(JSON.parse(result.stdout),versions)
 }
 
-// ---------------------------------------------------------------------------
-// Parse package-lock.json for installed versions
-// ---------------------------------------------------------------------------
+export function parseAudit(input:unknown,versions=new Map<string,string>()):NpmAuditFinding[]{
+  const advisory=z.object({source:z.number(),title:z.string(),url:z.string().url()})
+  const report=z.object({vulnerabilities:z.record(z.string(),z.object({
+    severity:z.enum(["info","low","moderate","high","critical"]),
+    via:z.array(z.union([z.string(),advisory])),
+    fixAvailable:z.union([z.boolean(),z.object({name:z.string(),version:z.string()})])
+  }))}).parse(input)
+  return Object.entries(report.vulnerabilities).flatMap(([name,v])=>v.via.map(a=>{
+    const advisoryId=typeof a==="string"?a:String(a.source)
+    return npmAuditFindingSchema.parse({id:name+"-"+advisoryId,advisoryId,ecosystem:"npm",
+      packageName:name,installedVersion:versions.get(name)??"unknown",
+      fixedVersion:typeof v.fixAvailable==="object" && v.fixAvailable.name===name?v.fixAvailable.version:null,
+      severity:v.severity==="moderate"?"medium":v.severity,
+      title:typeof a==="string"?"Depends on "+a:a.title,description:"",
+      url:typeof a==="string"?"https://www.npmjs.com/package/"+encodeURIComponent(a):a.url,cve:null})
+  }))
+}
 
 export async function parseLockfile(
   repoRoot: string,
@@ -164,21 +125,10 @@ export async function parseLockfile(
     const lockfileData = JSON.parse(content)
     const versions = new Map<string, string>()
 
-    if (lockfileData.lockfileDependencies) {
-      // pnpm lockfile format
-      for (const [name, dep] of Object.entries(lockfileData.lockfileDependencies)) {
-        versions.set(name, dep.version || "unknown")
-      }
-    } else if (lockfileData.dependencies) {
-      // npm/yarn lockfile format
-      const deps = lockfileData.dependencies || {}
-      for (const [name, dep] of Object.entries(deps)) {
-        if (typeof dep === "object" && dep !== null) {
-          versions.set(name, dep.version || "unknown")
-        }
-      }
+    const entries=z.record(z.string(),z.object({version:z.string().optional()})).parse(lockfileData.packages??lockfileData.dependencies??{})
+    for(const [path,dep] of Object.entries(entries)){
+      if(dep.version) versions.set(path.replace(/^node_modules\//,""),dep.version)
     }
-
     return versions
   } catch (error) {
     console.error(`Failed to parse ${lockfile}:`, error)
@@ -294,4 +244,3 @@ export async function generateScanReport(
   }
 }
 
-export { ScanResults, scanResultsSchema }

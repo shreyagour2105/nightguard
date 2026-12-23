@@ -6,8 +6,7 @@
   "type": "module",
   "license": "MIT",
   "dependencies": {
-    "npm-audit-report": "^3.0.0",
     "axios": "^1.7.7",
-    "zod": "^3.23.8"
+    "zod": "^4.6.7"
   }
 }

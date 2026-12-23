@@ -1,9 +1,8 @@
 // packages/agents/src/index.ts
 // Core agent definitions and base classes for NightGuard's multi-agent architecture
 
-import { defineWorkflow, Schema, TaggedSchema } from "@future-agi/omega-core"
-import { createClient } from "@future-agi/omega-sdk"
-import { createMemory } from "@future-agi/omega-memory"
+type Step = {name:string, schema:z.ZodType}
+type Checkpoints = {write(record:Record<string,unknown>):Promise<void>}
 import { z } from "zod"
 
 // ---------------------------------------------------------------------------
@@ -39,7 +38,7 @@ export type WorkflowState =
   | "CANCELLED"
   | "RECOVERING"
 
-export const workflowStateSchema: Schema<WorkflowState> = z.enum([
+export const workflowStateSchema: z.ZodType<WorkflowState> = z.enum([
   "QUEUED",
   "DISCOVERING",
   "TRIAGING",
@@ -179,41 +178,39 @@ export abstract class BaseAgent {
   protected readonly attemptId: string
   protected readonly workflow: WorkflowState
   protected readonly metadata: BaseRunMetadata
-  protected readonly omega: ReturnType<typeof createClient>
-  protected readonly memory: ReturnType<typeof createMemory>
+  protected readonly memory: Checkpoints
 
-  protected constructor(
+  public constructor(
     runId: string,
     taskId: string,
     attemptId: string,
     workflow: WorkflowState,
-    omega: ReturnType<typeof createClient>,
-    memory: ReturnType<typeof createMemory>,
+    memory: Checkpoints,
   ) {
     this.runId = runId
     this.taskId = taskId
     this.attemptId = attemptId
     this.workflow = workflow
-    this.omega = omega
+    this.metadata = {runId,taskId,attemptId,workflow,timestamp:new Date().toISOString()}
     this.memory = memory
 
     // Persistent checkpoint on initialization
-    this.persistCheckpoint()
+
   }
 
-  protected abstract async defineStep(): Promise<TaggedSchema<any>>
+  protected abstract defineStep(): Promise<Step>
 
-  protected abstract async executeStep(
-    input: z.infer<ReturnType<typeof this.defineStep>>,
+  protected abstract executeStep(
+    input: unknown,
   ): Promise<any>
 
-  private async persistCheckpoint(): Promise<void> {
+  protected async persistCheckpoint(record: Record<string,unknown>): Promise<void> {
     await this.memory.write({
       runId: this.runId,
       taskId: this.taskId,
       attemptId: this.attemptId,
       workflow: this.workflow,
-      metadata: {
+      ...record, metadata: {
         runId: this.runId,
         taskId: this.taskId,
         attemptId: this.attemptId,
@@ -223,10 +220,10 @@ export abstract class BaseAgent {
     })
   }
 
-  public async run(): Promise<void> {
+  public async run(payload:unknown): Promise<void> {
     try {
       const step = await this.defineStep()
-      const input = await this.omega.read(step.schema, this.metadata)
+      const input = step.schema.parse(payload)
       const result = await this.executeStep(input)
       await this.memory.write({
         runId: this.runId,
@@ -237,10 +234,11 @@ export abstract class BaseAgent {
       })
     } catch (error) {
       await this.handleError(error)
+      throw error
     }
   }
 
-  protected abstract async handleError(error: any): Promise<void>
+  protected abstract handleError(error: any): Promise<void>
 }
 
 // ---------------------------------------------------------------------------
@@ -248,7 +246,7 @@ export abstract class BaseAgent {
 // ---------------------------------------------------------------------------
 
 export class ScoutAgent extends BaseAgent {
-  protected async defineStep(): Promise<TaggedSchema<any>> {
+  protected async defineStep(): Promise<Step> {
     return {
       name: "scout",
       schema: z.object({
@@ -288,12 +286,12 @@ export class ScoutAgent extends BaseAgent {
 
   private async runNpmAudit(owner: string, name: string): Promise<ScoutFindings[]> {
     // Run npm audit and parse results
-    return [] // Placeholder - actual implementation would call npm audit
+    throw new Error("Adapter unavailable")
   }
 
   private async runSonarQubeScan(owner: string, name: string): Promise<ScoutFindings[]> {
     // Run SonarQube analysis and parse results
-    return [] // Placeholder
+    throw new Error("Adapter unavailable")
   }
 
   private deduplicateFindings(findings: ScoutFindings[]): ScoutFindings[] {
@@ -320,7 +318,7 @@ export class ScoutAgent extends BaseAgent {
 // ---------------------------------------------------------------------------
 
 export class RemediatorAgent extends BaseAgent {
-  protected async defineStep(): Promise<TaggedSchema<any>> {
+  protected async defineStep(): Promise<Step> {
     return {
       name: "remediator",
       schema: z.object({
@@ -336,7 +334,7 @@ export class RemediatorAgent extends BaseAgent {
 
   protected async executeStep(input: {
     plan: z.infer<typeof remediationPlanSchema>
-    tirionConfig: z.infer<typeof input.tirionConfig>
+    tirionConfig: {timeoutMs:number,worktree:string,allowNetwork:string[]}
   }): Promise<{ diff: string; commitSha: string }> {
     // Create isolated worktree
     await this.createWorktree(input.plan.branchName)
@@ -371,7 +369,7 @@ export class RemediatorAgent extends BaseAgent {
   ): Promise<{ stdout: string; stderr: string; exitCode: number }> {
     // Invoke Tirion CLI in headless mode
     // Implementation would use `tirion --headless ...`
-    return { stdout: "", stderr: "", exitCode: 0 }
+    throw new Error("Adapter unavailable")
   }
 
   private parseTirionDiff(stdout: string): string {
@@ -398,7 +396,7 @@ export class RemediatorAgent extends BaseAgent {
 // ---------------------------------------------------------------------------
 
 export class GatekeeperAgent extends BaseAgent {
-  protected async defineStep(): Promise<TaggedSchema<any>> {
+  protected async defineStep(): Promise<Step> {
     return {
       name: "gatekeeper",
       schema: z.object({
@@ -458,17 +456,17 @@ export class GatekeeperAgent extends BaseAgent {
 
   private async runSafeInstall(commitSha: string): Promise<{ success: boolean }> {
     // Run npm install under safe isolation
-    return { success: true }
+    throw new Error("Adapter unavailable")
   }
 
   private async runScanner(commitSha: string): Promise<{ hasNewFindings: boolean }> {
     // Re-run vulnerability scanner
-    return { hasNewFindings: false }
+    throw new Error("Adapter unavailable")
   }
 
   private async runValidationSuite(commitSha: string): Promise<{ allPassed: boolean; failedSteps: string[] }> {
     // Run lint, build, type checking and tests
-    return { allPassed: true, failedSteps: [] }
+    throw new Error("Adapter unavailable")
   }
 
   private checkAllowlist(diff: string): boolean {
@@ -478,7 +476,7 @@ export class GatekeeperAgent extends BaseAgent {
 
   private async checkSonarQube(commitSha: string): Promise<{ hasRegressions: boolean }> {
     // Check SonarQube analysis
-    return { hasRegressions: false }
+    throw new Error("Adapter unavailable")
   }
 
   protected async handleError(error: any): Promise<void> {
@@ -491,10 +489,3 @@ export class GatekeeperAgent extends BaseAgent {
 }
 
 // Export types and schemas for use across the monorepo
-export type {
-  WorkflowState,
-  BaseRunMetadata,
-  ScoutFindings,
-  RemediationPlan,
-  TirionSession,
-}

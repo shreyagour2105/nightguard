@@ -34,3 +34,7 @@ runs/*
 # Temporary
 temp/
 backup/
+
+.omega/
+*.tsbuildinfo
+coverage/

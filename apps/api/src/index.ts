@@ -335,7 +335,7 @@ app.post("/remediator/plan", async (req, res) => {
 app.post("/gatekeeper/validate", async (req, res) => {
   try {
     const { runId } = req.params
-    { diff, commitSha } = req.body
+    const { diff, commitSha } = req.body
 
     const run = activeRuns.get(runId)
 

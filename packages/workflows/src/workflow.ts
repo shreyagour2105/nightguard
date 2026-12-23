@@ -1,4 +1,3 @@
-import { defineWorkflow, Schema, TaggedSchema } from "@future-agi/omega-core"
 import { z } from "zod"
 
 export interface NightGuardContext {
@@ -6,17 +5,17 @@ export interface NightGuardContext {
   taskId: string
   attemptId: string
   repositories: { owner: string; name: string }[]
-  findings: any[]
-  selectedFinding: any | null
+  findings: unknown[]
+  selectedFinding: unknown | null
   retryCount: number
   maxRetries: number
   currentPhase: "scout" | "remediator" | "gatekeeper" | "report"
   retryPhase: "scout" | "remediator" | "gatekeeper" | null
   recoveryPhase: "scout" | "remediator" | "gatekeeper" | null
-  lastOutput: any | null
+  lastOutput: unknown | null
   hasCriticalError: boolean
-  transitions: any[]
-  checkpoints: any[]
+  transitions: unknown[]
+  checkpoints: unknown[]
 }
 
 export const NightGuardWorkflowSchema = z.object({
@@ -24,25 +23,16 @@ export const NightGuardWorkflowSchema = z.object({
   taskId: z.string().uuid(),
   attemptId: z.string().uuid(),
   repositories: z.array(z.object({ owner: z.string(), name: z.string() })),
-  findings: z.array(z.any()),
-  selectedFinding: z.any().nullable(),
+  findings: z.array(z.unknown()),
+  selectedFinding: z.unknown().nullable(),
   retryCount: z.number(),
   maxRetries: z.number(),
   currentPhase: z.enum(["scout", "remediator", "gatekeeper", "report"]),
   retryPhase: z.enum(["scout", "remediator", "gatekeeper"]).nullable(),
   recoveryPhase: z.enum(["scout", "remediator", "gatekeeper"]).nullable(),
-  lastOutput: z.any().nullable(),
+  lastOutput: z.unknown().nullable(),
   hasCriticalError: z.boolean(),
-  transitions: z.array(z.any()),
-  checkpoints: z.array(z.any()),
+  transitions: z.array(z.unknown()),
+  checkpoints: z.array(z.unknown()),
 })
 
-// Define the durable workflow
-export const createNightGuardWorkflow = (runId: string, taskId: string, attemptId: string) => {
-  return defineWorkflow({
-    id: `nightguard-${runId}`,
-    contextSchema: NightGuardWorkflowSchema,
-    initialState: "QUEUED",
-    // ... rest of the state machine logic from the design ...
-  })
-}

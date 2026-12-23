@@ -1,0 +1,17 @@
+{
+  "name": "@nightguard/web",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "vite build",
+    "dev": "vite"
+  },
+  "dependencies": {
+    "react": "^19",
+    "react-dom": "^19",
+    "react-bootstrap": "^2",
+    "bootstrap": "^5",
+    "socket.io-client": "^4",
+    "uuid": "latest"
+  }
+}

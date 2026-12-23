@@ -7,14 +7,28 @@ on:
     branches: [main]
   workflow_dispatch:
 
+permissions:
+  contents: read
+  pull-requests: read
+  security-events: write
+  id-token: write
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   build-and-test:
     runs-on: ubuntu-latest
     timeout-minutes: 60
+    permissions:
+      contents: read
+      pull-requests: read
+      security-events: write
 
     steps:
       - name: 🛠️ Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@f548e57e544e1ff5a4c46bf1e1b8685f8e4a348a
         with:
           fetch-depth: 0
 
@@ -37,14 +51,23 @@ jobs:
         run: npm test -- --reporter=verbose
 
       - name: 🔐 Secret Scan
-        uses: sassetti/gh-audit-secret-scanner@v1
+        uses: trufflesecurity/trufflehog@40affe6446ce0c93eb7f5494a1d293a2b60f5469
+        with:
+          path: ./
+          base: ./
+          args: '--no-verification --fail'
 
       - name: 📊 SonarQube Analysis
-        uses: SonarSource/sonarqube-scan-action@master
+        uses: SonarSource/sonarqube-scan-action@v4
+        env:
+          SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         with:
           projectKey: nightguard
           projectName: NightGuard
           language: typescript
+          sources: packages/agents/src,packages/security/src,packages/integrations/src,packages/workflows/src,apps/api/src,apps/web/src
+          exclusions: 'apps/web/src/**/*.test.*,packages/**/__tests__/**,scripts/**,docs/**,runs/**'
 
       - name: 📈 Upload coverage
         if: always()
@@ -52,21 +75,25 @@ jobs:
         with:
           name: coverage-report
           path: coverage/
+          retention-days: 30
 
   deploy:
     needs: build-and-test
     runs-on: ubuntu-latest
     if: github.ref == 'refs/heads/main'
     timeout-minutes: 30
+    permissions:
+      contents: read
 
     steps:
       - name: 🛠️ Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@f548e57e544e1ff5a4c46bf1e1b8685f8e4a348a
 
       - name: 🟢 Set up Node.js
         uses: actions/setup-node@v4
         with:
           node-version: '22.18'
+          cache: 'npm'
 
       - name: 📦 Install dependencies
         run: npm ci --legacy-peer-deps
@@ -75,6 +102,7 @@ jobs:
         run: npm run build
 
       - name: 🚀 Deploy to Vercel
+        if: ${{ secrets.VERCEL_TOKEN != '' && secrets.VERCEL_ORG_ID != '' && secrets.VERCEL_PROJECT_ID != '' }}
         uses: amondnet/vercel-action@v20
         with:
           vercel-token: ${{ secrets.VERCEL_TOKEN }}
@@ -82,4 +110,5 @@ jobs:
           vercel-project-id: ${{ secrets.VERCEL_PROJECT_ID }}
           working-dir: apps/web
           build-command: npm run build
-          publish-command: npm run build
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          alias: main
