@@ -7,8 +7,10 @@
   <meta name="theme-color" content="#fbf7f2">
   <meta name="description" content="NightGuard — a security operations console for autonomous repository maintenance.">
   <title>NightGuard — Security operations</title>
-  <link rel="stylesheet" href="./dashboard.css?v=3">
-  <script defer src="./dashboard.js?v=3"></script>
+  <link rel="stylesheet" href="./dashboard.css?v=4">
+  <script defer src="./repo-snapshot.js?v=4"></script>
+  <script defer src="./dashboard.js?v=4"></script>
+  <script defer src="./dashboard-public.js?v=4"></script>
 </head>
 <body>
   <a class="skip-link" href="#main">Skip to content</a>
@@ -28,7 +30,7 @@
         <a href="#settings" class="nav-item" data-page="settings"><span class="nav-glyph">⚙</span> Settings &amp; setup</a>
       </nav>
       <div class="sidebar-bottom">
-        <div class="worker-state"><span class="status-dot" id="side-dot"></span><div><strong id="side-status">No run selected</strong><small id="side-subtitle">Import logs from your worker</small></div></div>
+        <div class="worker-state"><span class="status-dot" id="side-dot"></span><div><strong id="side-status">Repository workspace</strong><small id="side-subtitle">Loading available evidence</small></div></div>
         <a class="repo-link" href="https://github.com/shreyagour2105/nightguard" target="_blank" rel="noopener noreferrer"><span>↗</span> View repository <span class="out">↗</span></a>
         <div class="sidebar-footer">Night Shift <span>2026</span></div>
       </div>
@@ -36,7 +38,7 @@
     <section class="workspace-main">
       <header class="topbar">
         <div class="breadcrumb"><button class="mobile-menu" id="menu-btn" aria-label="Toggle navigation" aria-expanded="false">☰</button><span class="crumb-root">Workspace</span><span class="slash">/</span><strong id="crumb">Overview</strong></div>
-        <div class="top-actions"><span class="data-status"><span class="status-dot" id="top-dot"></span><span id="top-status">No run loaded</span></span><button class="button compact" id="import-btn"><span class="button-symbol">↑</span> Import run</button></div>
+        <div class="top-actions"><span class="data-status"><span class="status-dot" id="top-dot"></span><span id="top-status">Repository workspace</span></span><button class="button compact" id="import-btn"><span class="button-symbol">↻</span> Refresh data</button></div>
       </header>
       <main id="main" tabindex="-1">
         <div class="main-width">
@@ -48,7 +50,6 @@
       </main>
     </section>
   </div>
-  <label for="run-file" hidden>Import run evidence files</label>
   <input type="file" id="run-file" accept=".json,.jsonl,application/json,application/x-ndjson,text/plain" hidden multiple>
   <dialog id="detail-dialog"><div class="dialog-head"><div><p class="eyebrow">RUN INSPECTOR</p><h2 id="dialog-title">Details</h2></div><button class="icon-button" id="dialog-close" aria-label="Close details">×</button></div><div id="dialog-content"></div></dialog>
 </body>
