@@ -256,3 +256,5 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible{ou
 .briefing-grid p{font-size:13px;line-height:1.65;color:#615864;margin:0}
 .source-warning{margin-bottom:18px}
 @media(max-width:600px){.trend-summary{grid-template-columns:1fr auto 1fr;gap:10px}.trend-coverage{grid-column:1/-1;border-left:0;border-top:1px solid var(--line);padding:12px 0 0}.trend-summary strong{font-size:32px}.trend-chart{gap:2px;height:90px}.briefing-grid{grid-template-columns:1fr}}
+
+.check-icon.failed{background:#fbe4df;color:#a4352c}
