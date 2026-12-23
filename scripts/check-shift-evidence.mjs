@@ -66,7 +66,10 @@ try {
       let data = {}
       try {
         data = JSON.parse(ev.data)
-      } catch {}
+      } catch {
+        // An invalid event payload does not invalidate its recorded event type.
+      }
+      if (data === null || typeof data !== "object") data = {}
 
       if (ev.kind === "started") startedCount++
       if (ev.kind === "recovered") recoveredCount++
@@ -81,6 +84,7 @@ try {
     console.log(`\nSummary Analysis for Shift ${id}:`)
     console.log(`  - Startup/Recovery Events: started=${startedCount}, recovered=${recoveredCount}`)
     console.log(`  - Agent Roles Exercised: ${rolesSeen.size > 0 ? Array.from(rolesSeen).join(", ") : "None"}`)
+    console.log(`  - Terminal Events: complete=${completeCount}, incomplete=${incompleteCount}`)
     console.log(`  - Completion Status: ${state.phase === "complete" ? "✅ Completed Successfully" : state.phase === "incomplete" ? "⏳ Incomplete / Duration Reached" : `🔄 Active / Phase (${state.phase})`}`)
     console.log(`  - Error Resilience: ${failedCount} failure event(s) recorded, retries handled.`)
   }
