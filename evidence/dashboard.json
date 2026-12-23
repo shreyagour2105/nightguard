@@ -1,8 +1,81 @@
 {
   "version": 1,
   "source": "redacted-sqlite-worker",
-  "publishedAt": "2026-12-23T15:52:24.206Z",
+  "publishedAt": "2026-12-23T15:53:57.956Z",
   "records": [
+    {
+      "id": "b5aead40-473f-4084-8e06-844144c9dceb",
+      "phase": "audit",
+      "activeMs": 1364781,
+      "cycles": 3,
+      "failures": 0,
+      "smoke": false,
+      "lastRecordedAt": "2026-12-23T15:53:53.144Z",
+      "workerVersion": "legacy-triage"
+    },
+    {
+      "id": "b5aead40-473f-4084-8e06-844144c9dceb",
+      "at": "2026-12-23T15:31:08.372Z",
+      "kind": "started",
+      "model": "google:gemini-3.5-flash-lite"
+    },
+    {
+      "id": "b5aead40-473f-4084-8e06-844144c9dceb",
+      "at": "2026-12-23T15:31:09.185Z",
+      "kind": "audit",
+      "counts": {
+        "critical": 0,
+        "high": 0,
+        "moderate": 0,
+        "low": 0,
+        "info": 0,
+        "total": 0
+      }
+    },
+    {
+      "id": "b5aead40-473f-4084-8e06-844144c9dceb",
+      "at": "2026-12-23T15:31:11.037Z",
+      "kind": "inference",
+      "role": "legacy-triage"
+    },
+    {
+      "id": "b5aead40-473f-4084-8e06-844144c9dceb",
+      "at": "2026-12-23T15:41:11.936Z",
+      "kind": "audit",
+      "counts": {
+        "critical": 0,
+        "high": 0,
+        "moderate": 0,
+        "low": 0,
+        "info": 0,
+        "total": 0
+      }
+    },
+    {
+      "id": "b5aead40-473f-4084-8e06-844144c9dceb",
+      "at": "2026-12-23T15:41:19.728Z",
+      "kind": "inference",
+      "role": "legacy-triage"
+    },
+    {
+      "id": "b5aead40-473f-4084-8e06-844144c9dceb",
+      "at": "2026-12-23T15:51:20.607Z",
+      "kind": "audit",
+      "counts": {
+        "critical": 0,
+        "high": 0,
+        "moderate": 0,
+        "low": 0,
+        "info": 0,
+        "total": 0
+      }
+    },
+    {
+      "id": "b5aead40-473f-4084-8e06-844144c9dceb",
+      "at": "2026-12-23T15:51:23.128Z",
+      "kind": "inference",
+      "role": "legacy-triage"
+    },
     {
       "id": "b65dfbb0-3355-4227-9618-ad5f592d7826",
       "phase": "complete",
@@ -74,79 +147,6 @@
       "kind": "complete",
       "taskId": "2bd2a03d-830b-4e69-a2a8-37fe6eae5ccf",
       "attemptId": "796171fe-e813-4ceb-aa0b-bca9e83bd4ab"
-    },
-    {
-      "id": "b5aead40-473f-4084-8e06-844144c9dceb",
-      "phase": "audit",
-      "activeMs": 1274772,
-      "cycles": 3,
-      "failures": 0,
-      "smoke": false,
-      "lastRecordedAt": "2026-12-23T15:52:23.134Z",
-      "workerVersion": "legacy-triage"
-    },
-    {
-      "id": "b5aead40-473f-4084-8e06-844144c9dceb",
-      "at": "2026-12-23T15:31:08.372Z",
-      "kind": "started",
-      "model": "google:gemini-3.5-flash-lite"
-    },
-    {
-      "id": "b5aead40-473f-4084-8e06-844144c9dceb",
-      "at": "2026-12-23T15:31:09.185Z",
-      "kind": "audit",
-      "counts": {
-        "critical": 0,
-        "high": 0,
-        "moderate": 0,
-        "low": 0,
-        "info": 0,
-        "total": 0
-      }
-    },
-    {
-      "id": "b5aead40-473f-4084-8e06-844144c9dceb",
-      "at": "2026-12-23T15:31:11.037Z",
-      "kind": "inference",
-      "role": "legacy-triage"
-    },
-    {
-      "id": "b5aead40-473f-4084-8e06-844144c9dceb",
-      "at": "2026-12-23T15:41:11.936Z",
-      "kind": "audit",
-      "counts": {
-        "critical": 0,
-        "high": 0,
-        "moderate": 0,
-        "low": 0,
-        "info": 0,
-        "total": 0
-      }
-    },
-    {
-      "id": "b5aead40-473f-4084-8e06-844144c9dceb",
-      "at": "2026-12-23T15:41:19.728Z",
-      "kind": "inference",
-      "role": "legacy-triage"
-    },
-    {
-      "id": "b5aead40-473f-4084-8e06-844144c9dceb",
-      "at": "2026-12-23T15:51:20.607Z",
-      "kind": "audit",
-      "counts": {
-        "critical": 0,
-        "high": 0,
-        "moderate": 0,
-        "low": 0,
-        "info": 0,
-        "total": 0
-      }
-    },
-    {
-      "id": "b5aead40-473f-4084-8e06-844144c9dceb",
-      "at": "2026-12-23T15:51:23.128Z",
-      "kind": "inference",
-      "role": "legacy-triage"
     },
     {
       "id": "631b94db-92e1-4107-a00b-d02fe5800c06",
