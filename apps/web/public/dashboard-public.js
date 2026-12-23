@@ -1,5 +1,5 @@
 "use strict";
-/* global local, $, obj, arr, num, str, html, fmt, date, duration, pill, metric, panel, phaseDefs, pipeline, integrationRows, eventTable, sevBadge, buildWorker, routes, showNotice, render:writable, perform:writable, data:writable, runFiles:writable, page:writable */
+/* global local, $, obj, arr, num, str, html, fmt, date, duration, pill, metric, panel, phaseDefs, severityOrder, pipeline, integrationRows, eventTable, sevBadge, buildWorker, routes, showNotice, render:writable, perform:writable, data:writable, runFiles:writable, page:writable */
 /* Hosted read-only workspace: repository and worker sources remain distinct. */
 if (!local) {
   let repoSnapshot=window.NG_REPOSITORY_SNAPSHOT||{};
@@ -116,7 +116,7 @@ if (!local) {
     return panel("Release readiness","Commit-specific checks for main",'<div class="panel-body"><div class="check-strip"><div><span>Main revision</span><strong class="mono">'+html(str(repoSnapshot.sha).slice(0,12)||"Unavailable")+'</strong></div><a href="'+sonarUrl+'" target="_blank" rel="noopener noreferrer">'+pill("Sonar · "+gateLabel(),verifiedGate()?"good":"warn")+'</a></div><div class="check-grid">'+items.map(c=>'<div class="check-item"><span class="check-icon '+(c.result==="success"?"passed":"")+'">'+(c.result==="success"?"✓":"·")+'</span><div><strong>'+html(c.name)+'</strong><small>'+html(c.result==="success"?"Passed":c.result||"Unavailable")+'</small></div></div>').join("")+'</div><div class="readiness-note">'+html(ciLabel())+' · <a class="text-link" href="'+rootRepo+'/actions" target="_blank" rel="noopener noreferrer">View GitHub Actions ↗</a></div></div>');
   }
   function workerStatusPanel(){
-    const content=data?'<div class="panel-body"><div class="check-strip"><div><span>Selected shift</span><strong>'+html(runMode())+'</strong></div>'+runBadge()+'</div>'+pipeline().replace('<div class="panel-body">','<div class="nested-panel">')+'<p class="muted">'+html(data.workerVersion==="legacy-triage"?"This earlier worker completed a triage inference per cycle. It is not evidence of the newer Scout/Remediator/Gatekeeper team.":"Published fields exclude private prompts, responses and diffs.")+'</p></div>':'<div class="panel-body"><div class="connect-inline"><span class="tool-icon">Ω</span><div><h3>Connect your overnight worker</h3><p>Synchronize the current SQLite database without stopping the worker or uploading its private contents.</p></div><a class="button" href="#settings">Setup ↗</a></div><div class="workflow-preview">'+phaseDefs.map(([id,title,desc,icon])=>'<div><span class="phase-icon">'+icon+'</span><strong>'+title+'</strong><small>'+desc+'</small></div>').join("")+'</div><p class="muted">This is the workflow design, not a claim of completed agent steps.</p></div>';
+    const content=data?'<div class="panel-body"><div class="check-strip"><div><span>Selected shift</span><strong>'+html(runMode())+'</strong></div>'+runBadge()+'</div>'+pipeline().replace('<div class="panel-body">','<div class="nested-panel">')+'<p class="muted">'+html(data.workerVersion==="legacy-triage"?"This earlier worker completed a triage inference per cycle. It is not evidence of the newer Scout/Remediator/Gatekeeper team.":"Published fields exclude private prompts, responses and diffs.")+'</p></div>':'<div class="panel-body"><div class="connect-inline"><span class="tool-icon">Ω</span><div><h3>Connect your overnight worker</h3><p>Synchronize the current SQLite database without stopping the worker or uploading its private contents.</p></div><a class="button" href="#settings">Setup ↗</a></div><div class="workflow-preview">'+phaseDefs.map(([,title,desc,icon])=>'<div><span class="phase-icon">'+icon+'</span><strong>'+title+'</strong><small>'+desc+'</small></div>').join("")+'</div><p class="muted">This is the workflow design, not a claim of completed agent steps.</p></div>';
     return panel("Worker checkpoints","Omega execution evidence",content,'<a class="text-link" href="#runs">Run history ↗</a>');
   }
   function workflowTable(){
@@ -206,7 +206,7 @@ if (!local) {
     else await originalPerform(action,el);
   }
   // Replace the hosted renderer while preserving local development behavior and optional imports.
-  render=renderHosted;
+  if(render!==renderHosted)render=renderHosted;
   perform=publicPerform;
   const oldImport=$("import-btn");
   const refreshButton=oldImport.cloneNode(true);oldImport.replaceWith(refreshButton);
