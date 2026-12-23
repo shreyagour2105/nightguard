@@ -107,7 +107,17 @@ if (!key) {
 }
 if (typeof key !== "string" || !key.trim())
   throw Error("Missing Google credential")
-const env = { PATH: process.env.PATH, HOME: homedir() }
+const env = {
+  PATH: process.env.PATH,
+  HOME: homedir(),
+  ...Object.fromEntries(
+    Object.entries(process.env).filter(([name]) =>
+      /^(https?_proxy|no_proxy|node_extra_ca_certs|ssl_cert_file|npm_config_cache)$/i.test(
+        name,
+      ),
+    ),
+  ),
+}
 function infer(role) {
   const result = spawnSync(
     process.execPath,

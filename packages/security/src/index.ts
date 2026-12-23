@@ -103,7 +103,13 @@ export async function runNpmAudit(
     env: {
       PATH: process.env.PATH,
       HOME: process.env.HOME,
-      npm_config_cache: process.env.npm_config_cache,
+      ...Object.fromEntries(
+        Object.entries(process.env).filter(([name]) =>
+          /^(https?_proxy|no_proxy|node_extra_ca_certs|ssl_cert_file|npm_config_cache)$/i.test(
+            name,
+          ),
+        ),
+      ),
     },
     maxBuffer: 16000000,
   })
@@ -175,13 +181,16 @@ export async function parseLockfile(
   try {
     const content = await readFile(lockfilePath, "utf-8")
     const lockfileData = z
-      .object({ packages: z.unknown(), dependencies: z.unknown() })
+      .object({
+        packages: z.unknown().optional(),
+        dependencies: z.unknown().optional(),
+      })
       .parse(JSON.parse(content))
     const versions = new Map<string, string>()
 
     const entries = z
       .record(z.string(), z.object({ version: z.string().optional() }))
-      .parse(lockfileData.packages ?? lockfileData.dependencies ?? {})
+      .parse(lockfileData.packages ?? lockfileData.dependencies)
     for (const [path, dep] of Object.entries(entries)) {
       if (dep.version)
         versions.set(path.replace(/^node_modules\//, ""), dep.version)

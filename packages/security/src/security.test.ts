@@ -1,5 +1,5 @@
 import { expect, it } from "vitest"
-import { parseAudit, fetchSonarQubeIssues } from "./index"
+import { parseLockfile, parseAudit, fetchSonarQubeIssues } from "./index"
 it("handles direct and transitive advisories without inventing a fix", () => {
   const result = parseAudit(
     {
@@ -28,4 +28,9 @@ it("handles direct and transitive advisories without inventing a fix", () => {
 it("rejects incomplete scans", async () => {
   expect(() => parseAudit({ error: "unavailable" })).toThrow()
   await expect(fetchSonarQubeIssues("configured", "")).rejects.toThrow()
+})
+
+it("reads the repository workspace lockfile without a legacy dependencies table", async () => {
+  const versions = await parseLockfile(process.cwd())
+  expect(versions.get("@future-agi/omega-sdk")).toMatch(/^1\./)
 })
