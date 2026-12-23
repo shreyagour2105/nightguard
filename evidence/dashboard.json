@@ -1,0 +1,240 @@
+{
+  "version": 1,
+  "source": "redacted-sqlite-worker",
+  "publishedAt": "2026-12-23T10:52:45.428Z",
+  "records": [
+    {
+      "id": "631b94db-92e1-4107-a00b-d02fe5800c06",
+      "phase": "audit",
+      "activeMs": 4880526,
+      "cycles": 9,
+      "failures": 0,
+      "smoke": false,
+      "lastRecordedAt": "2026-12-23T10:52:27.845Z",
+      "workerVersion": "legacy-triage"
+    },
+    {
+      "id": "631b94db-92e1-4107-a00b-d02fe5800c06",
+      "at": "2026-12-23T09:31:07.294Z",
+      "kind": "started",
+      "model": "google:gemini-3.5-flash-lite"
+    },
+    {
+      "id": "631b94db-92e1-4107-a00b-d02fe5800c06",
+      "at": "2026-12-23T09:31:08.015Z",
+      "kind": "audit",
+      "counts": {
+        "critical": 3,
+        "high": 1,
+        "moderate": 3,
+        "low": 0,
+        "info": 0,
+        "total": 7
+      }
+    },
+    {
+      "id": "631b94db-92e1-4107-a00b-d02fe5800c06",
+      "at": "2026-12-23T09:31:10.683Z",
+      "kind": "inference",
+      "role": "legacy-triage"
+    },
+    {
+      "id": "631b94db-92e1-4107-a00b-d02fe5800c06",
+      "at": "2026-12-23T09:41:11.504Z",
+      "kind": "audit",
+      "counts": {
+        "critical": 0,
+        "high": 0,
+        "moderate": 0,
+        "low": 0,
+        "info": 0,
+        "total": 0
+      }
+    },
+    {
+      "id": "631b94db-92e1-4107-a00b-d02fe5800c06",
+      "at": "2026-12-23T09:41:12.591Z",
+      "kind": "inference",
+      "role": "legacy-triage"
+    },
+    {
+      "id": "631b94db-92e1-4107-a00b-d02fe5800c06",
+      "at": "2026-12-23T09:51:13.509Z",
+      "kind": "audit",
+      "counts": {
+        "critical": 0,
+        "high": 0,
+        "moderate": 0,
+        "low": 0,
+        "info": 0,
+        "total": 0
+      }
+    },
+    {
+      "id": "631b94db-92e1-4107-a00b-d02fe5800c06",
+      "at": "2026-12-23T09:51:17.488Z",
+      "kind": "inference",
+      "role": "legacy-triage"
+    },
+    {
+      "id": "631b94db-92e1-4107-a00b-d02fe5800c06",
+      "at": "2026-12-23T10:01:18.387Z",
+      "kind": "audit",
+      "counts": {
+        "critical": 0,
+        "high": 0,
+        "moderate": 0,
+        "low": 0,
+        "info": 0,
+        "total": 0
+      }
+    },
+    {
+      "id": "631b94db-92e1-4107-a00b-d02fe5800c06",
+      "at": "2026-12-23T10:01:19.379Z",
+      "kind": "inference",
+      "role": "legacy-triage"
+    },
+    {
+      "id": "631b94db-92e1-4107-a00b-d02fe5800c06",
+      "at": "2026-12-23T10:11:20.314Z",
+      "kind": "audit",
+      "counts": {
+        "critical": 0,
+        "high": 0,
+        "moderate": 0,
+        "low": 0,
+        "info": 0,
+        "total": 0
+      }
+    },
+    {
+      "id": "631b94db-92e1-4107-a00b-d02fe5800c06",
+      "at": "2026-12-23T10:11:20.962Z",
+      "kind": "inference",
+      "role": "legacy-triage"
+    },
+    {
+      "id": "631b94db-92e1-4107-a00b-d02fe5800c06",
+      "at": "2026-12-23T10:21:21.825Z",
+      "kind": "audit",
+      "counts": {
+        "critical": 0,
+        "high": 0,
+        "moderate": 0,
+        "low": 0,
+        "info": 0,
+        "total": 0
+      }
+    },
+    {
+      "id": "631b94db-92e1-4107-a00b-d02fe5800c06",
+      "at": "2026-12-23T10:21:22.935Z",
+      "kind": "inference",
+      "role": "legacy-triage"
+    },
+    {
+      "id": "631b94db-92e1-4107-a00b-d02fe5800c06",
+      "at": "2026-12-23T10:31:23.763Z",
+      "kind": "audit",
+      "counts": {
+        "critical": 0,
+        "high": 0,
+        "moderate": 0,
+        "low": 0,
+        "info": 0,
+        "total": 0
+      }
+    },
+    {
+      "id": "631b94db-92e1-4107-a00b-d02fe5800c06",
+      "at": "2026-12-23T10:31:24.480Z",
+      "kind": "inference",
+      "role": "legacy-triage"
+    },
+    {
+      "id": "631b94db-92e1-4107-a00b-d02fe5800c06",
+      "at": "2026-12-23T10:41:25.358Z",
+      "kind": "audit",
+      "counts": {
+        "critical": 0,
+        "high": 0,
+        "moderate": 0,
+        "low": 0,
+        "info": 0,
+        "total": 0
+      }
+    },
+    {
+      "id": "631b94db-92e1-4107-a00b-d02fe5800c06",
+      "at": "2026-12-23T10:41:26.286Z",
+      "kind": "inference",
+      "role": "legacy-triage"
+    },
+    {
+      "id": "631b94db-92e1-4107-a00b-d02fe5800c06",
+      "at": "2026-12-23T10:51:27.185Z",
+      "kind": "audit",
+      "counts": {
+        "critical": 0,
+        "high": 0,
+        "moderate": 0,
+        "low": 0,
+        "info": 0,
+        "total": 0
+      }
+    },
+    {
+      "id": "631b94db-92e1-4107-a00b-d02fe5800c06",
+      "at": "2026-12-23T10:51:27.839Z",
+      "kind": "inference",
+      "role": "legacy-triage"
+    },
+    {
+      "id": "327c0d22-031d-411c-80b2-4359d853bb74",
+      "phase": "complete",
+      "activeMs": 2655,
+      "cycles": 1,
+      "failures": 0,
+      "smoke": true,
+      "lastRecordedAt": "2026-12-23T09:30:44.752Z",
+      "workerVersion": "legacy-triage"
+    },
+    {
+      "id": "327c0d22-031d-411c-80b2-4359d853bb74",
+      "at": "2026-12-23T09:30:31.270Z",
+      "kind": "started",
+      "model": "google:gemini-3.5-flash-lite"
+    },
+    {
+      "id": "327c0d22-031d-411c-80b2-4359d853bb74",
+      "at": "2026-12-23T09:30:32.341Z",
+      "kind": "audit",
+      "counts": {
+        "critical": 3,
+        "high": 1,
+        "moderate": 3,
+        "low": 0,
+        "info": 0,
+        "total": 7
+      }
+    },
+    {
+      "id": "327c0d22-031d-411c-80b2-4359d853bb74",
+      "at": "2026-12-23T09:30:43.169Z",
+      "kind": "recovered",
+      "model": "google:gemini-3.5-flash-lite"
+    },
+    {
+      "id": "327c0d22-031d-411c-80b2-4359d853bb74",
+      "at": "2026-12-23T09:30:44.751Z",
+      "kind": "inference",
+      "role": "legacy-triage"
+    },
+    {
+      "id": "327c0d22-031d-411c-80b2-4359d853bb74",
+      "at": "2026-12-23T09:30:44.752Z",
+      "kind": "complete"
+    }
+  ]
+}
