@@ -190,17 +190,15 @@ export function NightGuardDashboard({
       if (data.metadata.runId === runId) update(data)
     })
     async function load() {
-      const [shift, scan] = await Promise.all(
-        ["shift", "scan"].map((path) =>
-          fetch("/api/" + path + "/" + encodeURIComponent(runId), {
-            signal: controller.signal,
-          }),
-        ),
-      )
-      if (!shift?.ok || !scan?.ok) throw Error()
-      const data = (await shift.json()) as Snapshot
-      const result = (await scan.json()) as { scanResults: ScanResults }
-      if (!controller.signal.aborted) update({ ...data, ...result })
+      const response = await fetch("/api/snapshot", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ runId }),
+        signal: controller.signal,
+      })
+      if (!response.ok) throw Error()
+      const data = (await response.json()) as Snapshot
+      if (!controller.signal.aborted) update(data)
     }
     void load().catch(() => {
       if (!controller.signal.aborted) setStatusMessage("Unable to load scan")

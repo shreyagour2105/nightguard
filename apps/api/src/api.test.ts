@@ -2,13 +2,11 @@ import { it, expect, vi } from "vitest"
 import { once } from "node:events"
 import { z } from "zod"
 vi.mock("@nightguard/security", () => ({
-  generateScanReport: vi
-    .fn()
-    .mockResolvedValue({
-      npmFindings: [],
-      sonarqubeIssues: [],
-      totalFindings: 0,
-    }),
+  generateScanReport: vi.fn().mockResolvedValue({
+    npmFindings: [],
+    sonarqubeIssues: [],
+    totalFindings: 0,
+  }),
 }))
 it("limits browser access, refuses caller credentials and prevents a cancelled scan from restarting", async () => {
   vi.stubEnv("PORT", "0")
@@ -38,6 +36,10 @@ it("limits browser access, refuses caller credentials and prevents a cancelled s
     ).toBe(400)
     const start = await post("/shift/start", {})
     const id = z.object({ runId: z.string().uuid() }).parse(await start.json())
+    const snapshot = z
+      .object({ evidenceChain: z.string() })
+      .parse(await (await post("/snapshot", id)).json())
+    expect(JSON.parse(snapshot.evidenceChain)).toMatchObject(id)
     expect((await fetch(base + "/shift/" + id.runId)).ok).toBe(true)
     expect((await fetch(base + "/scan/" + id.runId)).ok).toBe(true)
     expect((await post("/scout/run", id)).ok).toBe(true)

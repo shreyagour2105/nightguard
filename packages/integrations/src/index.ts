@@ -529,10 +529,10 @@ export class EvidenceChain {
     return this.links.filter((l) => l.type === type)
   }
 
-  toJson(): string {
+  toJson(runId = ""): string {
     return JSON.stringify(
       {
-        runId: this.links[0]?.timestamp || "",
+        runId,
         evidence: this.links,
         generatedAt: new Date().toISOString(),
       },

@@ -1,3 +1,4 @@
+import { dirname, join } from "node:path"
 import { fileURLToPath } from "node:url"
 import { DatabaseSync } from "node:sqlite"
 import { spawnSync } from "node:child_process"
@@ -207,8 +208,13 @@ while (true) {
   try {
     if (state.phase === "audit") {
       const result = spawnSync(
-        "npm",
-        ["audit", "--json", "--fetch-retries=1"],
+        process.execPath,
+        [
+          join(dirname(process.execPath), "npm"),
+          "audit",
+          "--json",
+          "--fetch-retries=1",
+        ],
         {
           timeout: 90000,
           killSignal: "SIGKILL",

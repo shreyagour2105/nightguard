@@ -6,9 +6,7 @@ on:
     branches: [main, fix/ci-cd-pipeline]
   workflow_dispatch:
 
-permissions:
-  contents: read
-  pull-requests: read
+permissions: {}
 
 concurrency:
   group: ci-${{ github.ref }}
@@ -16,6 +14,9 @@ concurrency:
 
 jobs:
   build-and-test:
+    permissions:
+      contents: read
+      checks: read
     runs-on: ubuntu-latest
     timeout-minutes: 60
     steps:
@@ -28,7 +29,7 @@ jobs:
           node-version: 24
           cache: npm
       - name: Install
-        run: npm ci
+        run: npm ci --ignore-scripts
       - name: Audit
         run: npm audit
       - name: Lint
@@ -44,23 +45,30 @@ jobs:
         with:
           version: 3.101.0
           extra_args: --no-verification  # Pinned action already supplies --fail
-      - name: Check Sonar configuration
-        env:
-          SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
-          ORGANIZATION: ${{ vars.SONAR_ORGANIZATION }}
-          PROJECT: ${{ vars.SONAR_PROJECT_KEY }}
-        run: |
-          test -n "$SONAR_TOKEN" || { echo "::error::Missing SONAR_TOKEN"; exit 1; }
-          [[ "$ORGANIZATION" =~ ^[a-zA-Z0-9_.-]+$ && "$PROJECT" =~ ^[a-zA-Z0-9_:.-]+$ ]] || { echo "::error::Set SONAR_ORGANIZATION and SONAR_PROJECT_KEY"; exit 1; }
       - name: Sonar quality gate
-        uses: SonarSource/sonarqube-scan-action@df8fcbf68e4d0aa897a60b23717c13dec6bfe079
         env:
-          SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        with:
-          args: >
-            -Dsonar.organization=${{ vars.SONAR_ORGANIZATION }}
-            -Dsonar.projectKey=${{ vars.SONAR_PROJECT_KEY }}
+          GH_TOKEN: ${{ github.token }}
+          REVISION: ${{ github.event.pull_request.head.sha || github.sha }}
+          PR: ${{ github.event.pull_request.number }}
+        run: |
+          set -euo pipefail
+          # Automatic analysis is installed on this repository. Only the official app can attest a gate.
+          for attempt in {1..60}; do
+            result=$(gh api "repos/$GITHUB_REPOSITORY/commits/$REVISION/check-runs?app_id=12526&filter=latest" |
+              jq -r --arg sha "$REVISION" --arg pr "$PR" '
+                [.check_runs[] | select(.app.id==12526 and .app.slug=="sonarqubecloud"
+                  and .name=="SonarCloud Code Analysis" and .head_sha==$sha
+                  and (.details_url | startswith("https://sonarcloud.io/dashboard?id=shreyagour2105_nightguard&"))
+                  and ($pr=="" or (.details_url | endswith("pullRequest="+$pr))))] |
+                max_by(.id) | if .status=="completed" then .conclusion else "pending" end')
+            case "$result" in
+              success) echo "SonarQube Cloud passed for $REVISION"; exit 0 ;;
+              pending) echo "Awaiting SonarQube Cloud ($attempt/60)"; sleep 10 ;;
+              *) echo "::error::SonarQube Cloud returned $result for $REVISION"; exit 1 ;;
+            esac
+          done
+          echo "::error::Missing SonarQube Cloud verdict for $REVISION"
+          exit 1
       - name: Upload coverage
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9

@@ -27,9 +27,12 @@ test("SIGKILL recovery keeps the run and task, changes attempt and skips committ
   t.after(() => rmSync(cwd, { recursive: true, force: true }))
   copyFileSync("scripts/worker.mjs", join(cwd, "worker.mjs"))
   writeFileSync(
-    join(cwd, "npm"),
-    '#!/bin/sh\necho \'{"metadata":{"vulnerabilities":{"total":0}},"vulnerabilities":{}}\'\n',
-    { mode: 0o700 },
+    join(cwd, "package.json"),
+    JSON.stringify({ name: "fixture", version: "1.0.0" }),
+  )
+  writeFileSync(
+    join(cwd, "package-lock.json"),
+    JSON.stringify({ name: "fixture", lockfileVersion: 3, packages: {} }),
   )
   writeFileSync(
     join(cwd, "infer.mjs"),
@@ -43,7 +46,8 @@ test("SIGKILL recovery keeps the run and task, changes attempt and skips committ
   const options = {
     cwd,
     env: {
-      PATH: cwd + ":" + process.env.PATH,
+      PATH: process.env.PATH,
+      npm_config_cache: join(cwd, "cache"),
       GEMINI_API_KEY: "fixture-secret",
     },
     timeout: 15000,

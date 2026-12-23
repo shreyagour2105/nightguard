@@ -4,7 +4,7 @@
 import { z } from "zod"
 import { spawnSync } from "child_process"
 import { readFile } from "fs/promises"
-import { join } from "path"
+import { dirname, join } from "node:path"
 import axios from "axios"
 
 // ---------------------------------------------------------------------------
@@ -95,24 +95,28 @@ export async function runNpmAudit(
 ): Promise<NpmAuditFinding[]> {
   if (options.lockfile && options.lockfile !== "package-lock.json")
     throw Error("npm requires package-lock.json")
-  const result = spawnSync("npm", ["audit", "--json"], {
-    cwd: repoRoot,
-    encoding: "utf8",
-    timeout: 120000,
-    killSignal: "SIGKILL",
-    env: {
-      PATH: process.env.PATH,
-      HOME: process.env.HOME,
-      ...Object.fromEntries(
-        Object.entries(process.env).filter(([name]) =>
-          /^(https?_proxy|no_proxy|node_extra_ca_certs|ssl_cert_file|npm_config_cache)$/i.test(
-            name,
+  const result = spawnSync(
+    process.execPath,
+    [join(dirname(process.execPath), "npm"), "audit", "--json"],
+    {
+      cwd: repoRoot,
+      encoding: "utf8",
+      timeout: 120000,
+      killSignal: "SIGKILL",
+      env: {
+        PATH: process.env.PATH,
+        HOME: process.env.HOME,
+        ...Object.fromEntries(
+          Object.entries(process.env).filter(([name]) =>
+            /^(https?_proxy|no_proxy|node_extra_ca_certs|ssl_cert_file|npm_config_cache)$/i.test(
+              name,
+            ),
           ),
         ),
-      ),
+      },
+      maxBuffer: 16000000,
     },
-    maxBuffer: 16000000,
-  })
+  )
   if (result.error || (result.status !== 0 && result.status !== 1))
     throw Error("Audit failed")
   const versions = await parseLockfile(repoRoot)

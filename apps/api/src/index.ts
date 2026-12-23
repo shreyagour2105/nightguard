@@ -67,7 +67,7 @@ function view(run: Run) {
         .getLinksByType("verification-result")
         .filter((link) => link.description === "BLOCKED").length,
     },
-    evidenceChain: evidenceChain.toJson(),
+    evidenceChain: evidenceChain.toJson(run.runId),
   }
 }
 app.get("/health", (_req, res) =>
@@ -104,6 +104,13 @@ app.post("/shift/start", async (req, res) => {
   })
   runs.set(run.runId, run)
   res.json({ ...view(run), status: "started", scanResults: run.scanResults })
+})
+app.post("/snapshot", (req, res) => {
+  const input = z.object({ runId: z.string().uuid() }).safeParse(req.body)
+  if (!input.success) return res.sendStatus(400)
+  const run = runs.get(input.data.runId)
+  if (!run) return res.sendStatus(404)
+  res.json({ ...view(run), scanResults: run.scanResults })
 })
 app.get("/shift/:runId", (req, res) => {
   const run = runs.get(req.params.runId)
